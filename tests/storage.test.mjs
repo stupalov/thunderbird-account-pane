@@ -157,13 +157,14 @@ test("copyPatch ignores malformed group patches", () => {
 });
 
 const optionsModule = () => loadScripts([optionsPath], "AccountPaneOptions");
-test("options default off and accept only a boolean true", () => {
+test("options default on and turn off only for a boolean false", () => {
   const { normalize, DEFAULTS } = optionsModule();
-  assert.deepEqual(plain(DEFAULTS), { headerFolderLine: false });
-  for (const value of [undefined, null, [], "on", 1, {}, { headerFolderLine: "true" }, { headerFolderLine: 1 }]) {
-    assert.deepEqual(plain(normalize(value)), { headerFolderLine: false });
+  assert.deepEqual(plain(DEFAULTS), { headerFolderLine: true });
+  for (const value of [undefined, null, [], "off", 0, {}, { headerFolderLine: "false" }, { headerFolderLine: 0 },
+    { headerFolderLine: null }, { headerFolderLine: true }]) {
+    assert.deepEqual(plain(normalize(value)), { headerFolderLine: true });
   }
-  assert.deepEqual(plain(normalize({ headerFolderLine: true, other: true })), { headerFolderLine: true });
+  assert.deepEqual(plain(normalize({ headerFolderLine: false, other: true })), { headerFolderLine: false });
 });
 function optionsFixture({ stored = undefined, readFails = false, rejectApply = false } = {}) {
   const applied = [], logs = []; let changed;
@@ -180,6 +181,8 @@ function optionsFixture({ stored = undefined, readFails = false, rejectApply = f
   return { applied, logs, set: value => { stored = value; }, change: (changes, area) => changed(changes, area) };
 }
 test("background applies stored options at startup and again on every local options change", async () => {
+  const fresh = optionsFixture(); await tick();
+  assert.deepEqual(fresh.applied, [{ headerFolderLine: true }], "no stored options: on");
   const f = optionsFixture({ stored: { headerFolderLine: true } }); await tick();
   assert.deepEqual(f.applied, [{ headerFolderLine: true }]);
   f.set({ headerFolderLine: false }); f.change({ options: { newValue: { headerFolderLine: false } } }, "local"); await tick();
@@ -189,9 +192,9 @@ test("background applies stored options at startup and again on every local opti
   assert.deepEqual(f.applied.slice(2), [{ headerFolderLine: true }, { headerFolderLine: true }], "applies the stored, latest value");
   assert.deepEqual(f.logs, []);
 });
-test("unreadable options apply the safe default and failures log fixed codes", async () => {
+test("unreadable options apply the default and failures log fixed codes", async () => {
   const f = optionsFixture({ readFails: true }); await tick();
-  assert.deepEqual(f.applied, [{ headerFolderLine: false }]); assert.deepEqual(f.logs, ["ACCOUNTPANE_OPTIONS_READ_FAILED"]);
+  assert.deepEqual(f.applied, [{ headerFolderLine: true }]); assert.deepEqual(f.logs, ["ACCOUNTPANE_OPTIONS_READ_FAILED"]);
   const g = optionsFixture({ stored: { headerFolderLine: true }, rejectApply: true }); await tick();
   assert.deepEqual(g.logs, ["ACCOUNTPANE_OPTIONS_APPLY_FAILED"]);
   g.change({ options: {} }, "local"); await tick(); assert.equal(g.applied.length, 2, "a failure does not stop later changes");

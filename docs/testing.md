@@ -6,13 +6,13 @@ and 153.5.1 ESR on Ubuntu 26.04 aarch64 (see 0.2.0 below).**
 
 ## Unreleased: optional account and folder line in the message header (2026-11-30)
 
-Postbox shows "account - folder" under the time in the message header; AccountPane now offers it as an option (Add-ons Manager → AccountPane → Options, off by default). 304/304 automated tests pass. `scripts/check-thunderbird.py` finds the new internals (header ids, `MsgLoading`/`MsgLoaded`, `gMessage`, both `#messageBrowser`) in 161.0 and 162.0b2; the same strings were found by hand in the comm-esr140 source. Thunderbird 140 ESR was not run.
+Postbox shows "account - folder" under the time in the message header; AccountPane now offers it as an option (Add-ons Manager → AccountPane → Options, on by default; upgrading users see it without changing anything). 304/304 automated tests pass. `scripts/check-thunderbird.py` finds the new internals (header ids, `MsgLoading`/`MsgLoaded`, `gMessage`, both `#messageBrowser`) in 161.0 and 162.0b2; the same strings were found by hand in the comm-esr140 source. Thunderbird 140 ESR was not run.
 
 Native run, Thunderbird 161.0 (build 20261120171716) on macOS, headless: disposable copies of the fictional `AccountPane-test` profile with the branch build in their `extensions` folder and Tangaroa 0.2.8 installed but disabled, started with `-no-remote -marionette -headless` and driven from Marionette chrome scripts. Fictional messages were added to the copy (fixture A's Inbox: one message with To, one without, one reply, one with a three-line subject; a Local Folders folder "Travel & Taxi"). The option was switched by clicking the real checkbox on the options page, opened in a content tab (not inline in the Add-ons Manager) and clicked from a frame script.
 
 | Scenario | Result |
 | --- | --- |
-| Default on a fresh profile copy (no stored options): checkbox unchecked, no line, `#dateLabel` stays in `#expandedtoRow`, no injected style | pass |
+| Default on a fresh profile copy (no stored options): checkbox checked, `fixture-a@accountpane-a.invalid - Inbox` under the time | pass |
 | 3-pane preview, message with To: `fixture-a@accountpane-a.invalid - Inbox` under the time, right edges equal, 2 px below, same font size as the time | pass |
 | Message without To (date shown on the subject row): the line follows `#dateLabelSubject` | pass |
 | Selection change to another folder: `Local Folders - Travel & Taxi` | pass |
@@ -22,7 +22,7 @@ Native run, Thunderbird 161.0 (build 20261120171716) on macOS, headless: disposa
 | Colour without Tangaroa: the time's colour at the header label opacity (0.7); with Tangaroa 0.2.8: `--tg-font-secondary` (`#5E6C79`), the same as the time | pass |
 | Conversation view (`mail.thread.conversation.enabled`, collapsed two-message thread): its embedded about:message gets no line; the preview is hidden | pass |
 | Disabling the add-on restores the native header; enabling it brings the line back | pass |
-| Restart: the option stays on | pass |
+| Restart: the option stays on; switched off, it stays off (checkbox unchecked, `#dateLabel` back in `#expandedtoRow`, no injected style) | pass |
 | Three-line subject, option off and on: `#buttonsBox` stays at the top of its column (the wrapper around the hidden `#dateLabelSubject` takes no part in layout); the To recipients keep their native position (the row grows by the line below the time) | pass |
 | Narrow message pane (377 px): the line is capped at 40% of the pane (151 px) and cut with an ellipsis; the recipients keep 199 of 322 px; full text in the tooltip | pass |
 
