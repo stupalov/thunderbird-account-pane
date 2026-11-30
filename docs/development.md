@@ -40,6 +40,16 @@ Checklist for version X.Y.Z (first rule: the release must not be a pre-release; 
 
 Verification on a release: install the previous release's XPI (0.2.4 or later), publish a newer one, then Add-ons Manager → gear menu → **Check for Updates**. On failure, open the Error Console (Ctrl/Cmd+Shift+J) and look for `addons.update-checker` and `addons.xpi` warnings (set `extensions.logging.enabled` to true in the Config Editor for more detail): a 404 or parse error means the feed is unreachable (pre-release, wrong asset name); a hash mismatch means `updates.json` was generated from a different XPI than the attached one; no offer at all usually means the version is not higher or the `strict_max_version` excludes the running Thunderbird.
 
+## Continuous integration and the Thunderbird version watch
+
+`.github/workflows/test.yml` runs the unit tests and both builds on every push to `main` and every pull request.
+
+`.github/workflows/thunderbird-watch.yml` runs daily (and by hand from the Actions tab). `scripts/check-thunderbird.py` reads the current Thunderbird release and beta from `product-details.mozilla.org`, compares their major versions with the manifest's `strict_max_version`, and looks up the internals listed in `scripts/thunderbird-internals.json` in each version's source on `hg.mozilla.org` (`comm-release` and `comm-beta`, tag `THUNDERBIRD_<version>_RELEASE`). When the beta or the release is beyond the maximum, or a listed internal is gone, it opens one issue labelled `thunderbird-compat`, titled after the newest affected Thunderbird version, and keeps its body current; once the release itself is affected it adds the `released` label and a comment. When nothing needs attention it closes the open `thunderbird-compat` issues. A new beta usually appears about four weeks before its release, which is the time to compare sources, run the add-on on the beta and release. An issue closed as "not planned" stays closed; one closed as completed is reopened if its version needs attention again. If Mozilla's sources cannot be reached, the run fails instead of passing, and GitHub reports the failed run by e-mail.
+
+The check reads source text only: a found name is not proof that its behaviour is unchanged. When AccountPane starts using another Thunderbird internal, add it to `scripts/thunderbird-internals.json`. Run the check locally with `python3 scripts/check-thunderbird.py` (exit 0: nothing to do, 1: update needed, 2: unknown).
+
+GitHub disables scheduled workflows in a public repository after 60 days without repository activity; re-enable the watch from the Actions tab if that happens.
+
 ## Optional image tooling
 
 The normal build and test commands above need no third-party dependencies. To regenerate the PNG icons from their SVG source and the documentation previews, install these optional tools from the repository root:

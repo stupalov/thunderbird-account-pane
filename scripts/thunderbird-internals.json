@@ -1,0 +1,44 @@
+{
+  "about": "Thunderbird internals AccountPane relies on, checked by scripts/check-thunderbird.py against the source of each new release and beta. Each check passes when every string in 'contains' occurs in one of the 'files' (paths in the comm repository; several paths cover a rename). Presence of a name is not proof of compatibility: behaviour can change behind it.",
+  "checks": [
+    {
+      "files": ["mail/base/content/about3Pane.js"],
+      "contains": [
+        "var hasDOMContentLoaded",
+        "paneLayout = document.getElementById(\"paneLayout\")",
+        "folderTree = document.getElementById(\"folderTree\")",
+        "getRowForFolder(",
+        "get activeModes()",
+        "hideLocalFolders",
+        "function ensureFolderTreeRowIsVisible(",
+        "function displayFolder(",
+        "var folderPaneContextMenu",
+        "folderURIChanged"
+      ]
+    },
+    {
+      "files": ["mail/base/content/about3Pane.xhtml"],
+      "contains": ["id=\"folderPane\"", "id=\"folderTree\"", "id=\"folderPaneContext\"", "id=\"folderPaneHeaderToggleTotalCount\""]
+    },
+    {
+      "files": ["mail/base/content/widgets/listbox/tree-listbox-mixin.mjs"],
+      "contains": ["get selectedRow()", "get selection()", "get rows()", "updateSelection(row", "swapSelection(rows)"]
+    },
+    {
+      "files": ["mail/base/content/widgets/folder-tree-row.mjs"],
+      "contains": ["modeName;", "this.childList =", "_setName()", "this._nameStyle"]
+    },
+    {
+      "files": ["mail/base/content/widgets/pane-splitter.mjs", "mail/base/content/widgets/pane-splitter.js"],
+      "contains": ["get isCollapsed()"]
+    },
+    {
+      "files": ["mail/base/content/mailWindowOverlay.js"],
+      "contains": ["function MsgOpenNewTabForFolders(", "function MsgOpenNewWindowForFolder("]
+    },
+    {
+      "files": ["mailnews/base/src/FolderUtils.sys.mjs"],
+      "contains": ["function compareFolders("]
+    }
+  ]
+}

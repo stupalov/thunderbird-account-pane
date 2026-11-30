@@ -1,0 +1,82 @@
+name: Thunderbird version watch
+
+# Daily: compare strict_max_version with the current Thunderbird release and beta,
+# and check that the internals AccountPane uses are still in their source.
+# Opens one issue per Thunderbird version that needs an AccountPane update; the
+# beta gives about four weeks' notice before the release disables the add-on.
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: thunderbird-watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Thunderbird release and beta
+        id: check
+        # Exit 1 (update needed) is handled below. Exit 2 (unknown: sources
+        # unreachable or the script failed) and missing outputs fail the run.
+        run: |
+          set +e
+          python3 scripts/check-thunderbird.py --report "$RUNNER_TEMP/report.md"
+          status=$?
+          set -e
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          attention=$(grep '^attention=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)
+          if [ "$attention" != "true" ] && [ "$attention" != "false" ]; then
+            echo "The check wrote no result (exit $status)."
+            exit 3
+          fi
+      - name: Open or update the issue
+        if: steps.check.outputs.attention == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ steps.check.outputs.target }}
+          RELEASED: ${{ steps.check.outputs.released }}
+        run: |
+          set -euo pipefail
+          label=thunderbird-compat
+          title="Thunderbird ${TARGET}: AccountPane needs an update"
+          gh label create "$label" --color FBCA04 --description "New Thunderbird version needs an AccountPane update" --force
+          gh label create released --color D93F0B --description "The Thunderbird release is out and disables AccountPane" --force
+          issue=$(gh issue list --state all --label "$label" --limit 100 --json number,title,state,stateReason,labels \
+            --jq "map(select(.title == \"$title\")) | first // empty")
+          if [ -z "$issue" ]; then
+            labels="$label"
+            if [ "$RELEASED" = "true" ]; then labels="$label,released"; fi
+            gh issue create --title "$title" --label "$labels" --body-file "$RUNNER_TEMP/report.md"
+            exit 0
+          fi
+          number=$(jq -r .number <<<"$issue")
+          if [ "$(jq -r .state <<<"$issue")" != "OPEN" ]; then
+            # Closed as "not planned" by hand: stay quiet. Closed as completed
+            # (by hand or by the step below) but needed again: reopen.
+            if [ "$(jq -r .stateReason <<<"$issue")" = "NOT_PLANNED" ]; then
+              echo "Issue #$number was closed as not planned; leaving it closed."
+              exit 0
+            fi
+            gh issue reopen "$number" --comment "Needs attention again; the report above is current."
+          fi
+          gh issue edit "$number" --body-file "$RUNNER_TEMP/report.md"
+          if [ "$RELEASED" = "true" ] && ! jq -e '.labels | map(.name) | index("released")' <<<"$issue" >/dev/null; then
+            gh issue comment "$number" --body "The Thunderbird release is out and disables AccountPane for its users until a new version is published."
+            gh issue edit "$number" --add-label released
+          fi
+      - name: Close issues that no longer apply
+        if: steps.check.outputs.attention == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for number in $(gh issue list --state open --label thunderbird-compat --json number --jq '.[].number'); do
+            gh issue close "$number" --reason completed --comment "The current Thunderbird release and beta are within \`strict_max_version\` and every checked internal was found."
+          done
