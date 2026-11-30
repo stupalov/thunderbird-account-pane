@@ -1,8 +1,12 @@
-# AccountPane testing journal: 0.1.0–0.2.6
+# AccountPane testing journal: 0.1.0–0.2.7
 **Current candidate 0.2.3 (account groups; 0.2.1–0.2.3 adjust the "Move to Group" indent, empty-group alignment and row height): 265/265 automated tests pass; the XPI is reproducible.
 Native check: the maintainer's working profile on macOS, Thunderbird 158.0.1, a keyboard-only
 pass on Thunderbird 140.17 ESR and Betterbird 140.13 in the Windows 11 VM, and Thunderbird 158.0.1
 and 153.5.1 ESR on Ubuntu 26.04 aarch64 (see 0.2.0 below).**
+
+## 0.2.7: Release Notes tab (2026-11-30)
+
+Thunderbird 161.0 on macOS, disposable copy of the fictional `AccountPane-test` profile, Marionette-driven. The released 0.2.6 XPI, with its `update_url` rewritten to a local HTTP server (test copy only, `extensions.checkUpdateSecurity` off), was updated through `AddonManager` to the 0.2.7 build from a local `updates.json` whose `update_info_url` pointed at the generated `release-notes.html`. Before the update `releaseNotesURI` was empty; the offered install and the updated add-on carried the URL, and it survived a restart. In the Add-ons Manager details view the **Release Notes** button was visible and showed sections 0.2.7, 0.2.6 and 0.2.5 with code spans and the "All changes" link intact after sanitising. Not checked: the GitHub-hosted URL (the release-asset redirect was checked with `curl` for `updates.json` in 0.2.6), and how it looks (no screenshot).
 
 ## 0.2.6: Thunderbird 160–162 (2026-11-30)
 
