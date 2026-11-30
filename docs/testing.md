@@ -1,8 +1,15 @@
-# AccountPane testing journal: 0.1.0–0.2.3
+# AccountPane testing journal: 0.1.0–0.2.6
 **Current candidate 0.2.3 (account groups; 0.2.1–0.2.3 adjust the "Move to Group" indent, empty-group alignment and row height): 265/265 automated tests pass; the XPI is reproducible.
 Native check: the maintainer's working profile on macOS, Thunderbird 158.0.1, a keyboard-only
 pass on Thunderbird 140.17 ESR and Betterbird 140.13 in the Windows 11 VM, and Thunderbird 158.0.1
 and 153.5.1 ESR on Ubuntu 26.04 aarch64 (see 0.2.0 below).**
+
+## 0.2.6: Thunderbird 160–162 (2026-11-30)
+
+0.2.5 (maximum `159.*`) was disabled as incompatible by Thunderbird 161.0 on macOS. 0.2.6 changes only the maximum, to `162.*`; the code is unchanged. 279/279 automated tests pass.
+
+- Source comparison (`hg.mozilla.org`, release tags): `about3Pane.js`, `about3Pane.xhtml`, `tree-listbox-mixin.mjs`, `orderable-tree-listbox.mjs`, `folder-tree-row.mjs`, `FolderUtils.sys.mjs`, `messenger.js` and `mailCommands.js`, 159.0 → 161.0 and 161.0 → 162.0b2. Every member AccountPane uses is still present. The only change near it: native code now tests `folderTree.selection.has(row)` instead of `has(index)`; the selection was already a `Set` of rows in 159, which is how AccountPane reads it. Thunderbird 160 was not run; 162 was compared as source only.
+- Native run, Thunderbird 161.0 (build 20261120171716) on macOS: a disposable copy of the fictional `AccountPane-test` profile with `accountpane-0.2.6.xpi` in its `extensions` folder, started with `-no-remote -marionette` and inspected from a Marionette chrome script (no screenshot). The add-on was active and not app-disabled; the account list showed All Accounts, both fixture accounts and Local Folders. Selecting fixture B, then Local Folders, showed only that account's folders and opened its first folder (Inbox, Trash); All Accounts brought back the full tree with the open folder kept. No chrome errors in stdout. Groups, drag and drop, context menus and counters were not exercised.
 
 ## 0.2.3: layout fixes (2026-10-26)
 

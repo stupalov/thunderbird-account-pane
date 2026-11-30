@@ -2,6 +2,10 @@
 
 User-facing changes are listed newest first. These are beta versions; inclusion here does not imply a published release package or validation on every supported platform.
 
+## 0.2.6
+
+- Thunderbird 160, 161 and 162 are supported: `strict_max_version` is now `162.*`. Thunderbird 160 and later disable 0.2.5 and earlier as incompatible; copies of 0.2.4 or later update themselves. Thunderbird 162 is still in beta and is admitted ahead of its release: its folder-pane code was compared with 161 and nothing AccountPane relies on changed. No change to how the folder pane works.
+
 ## 0.2.5
 
 - Thunderbird 159 is supported: `strict_max_version` is now `159.*`. Thunderbird 159 disables 0.2.4 and earlier as incompatible. Copies of 0.2.4 update themselves; older copies have no update address and must be updated by hand once.
