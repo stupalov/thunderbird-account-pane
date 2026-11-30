@@ -87,11 +87,14 @@ test("release notes: the newest three changelog sections as sanitizer-friendly H
     const r = f.py("update-manifest.py"); assert.equal(r.status, 0, r.stderr);
     const notes = readFileSync(join(f.root, "dist/release-notes.html"), "utf8");
     assert.match(notes, /<title>AccountPane 0\.2\.7<\/title>/);
-    assert.match(notes, /<h2>0\.2\.7<\/h2>\n<ul><li>New <strong>tab<\/strong> with <code>code<\/code> &amp; &lt;tags&gt;; see <a href="https:\/\/github\.com\/stupalov\/thunderbird-account-pane\/blob\/main\/docs\/x\.md">the docs<\/a>\.<\/li><li>Second item continued\.<\/li><\/ul>/);
+    assert.match(notes, /<h2>0\.2\.7<\/h2>\n<ul><li>New <strong>tab<\/strong> with <code>code<\/code> &amp; &lt;tags&gt;; see <a href="https:\/\/github\.com\/stupalov\/thunderbird-account-pane\/blob\/main\/docs\/x\.md\?plain=1">the docs<\/a>\.<\/li><li>Second item continued\.<\/li><\/ul>/);
     assert.match(notes, /<h2>0\.2\.6<\/h2>\n<p>Plain paragraph\.<\/p>/);
     assert.match(notes, /<h2>0\.2\.5<\/h2>/);
     assert.doesNotMatch(notes, /0\.2\.4|Too old|Intro/);
     assert.doesNotMatch(notes, /<script|style=/);
+    // Rendered Markdown on GitHub fails in Thunderbird's content tab: link to the releases page.
+    assert.match(notes, /<p><a href="https:\/\/github\.com\/stupalov\/thunderbird-account-pane\/releases">All releases<\/a><\/p>/);
+    assert.doesNotMatch(notes, /CHANGELOG\.md"/);
   } finally { f.dispose(); }
 });
 test("release notes refuse a changelog whose newest entry is not the released version", () => {

@@ -47,7 +47,15 @@ def inline(text):
         def link(match):
             label, url = match.group(1), html.unescape(match.group(2))
             if not re.match(r"https?://", url):
-                url = f"https://github.com/{REPOSITORY}/blob/main/{url}"
+                # Thunderbird opens these links in its own content tab, where GitHub
+                # answers a rendered Markdown file with an error page; the plain view
+                # of the file and other pages load.
+                path, _, fragment = url.partition("#")
+                url = f"https://github.com/{REPOSITORY}/blob/main/{path}"
+                if path.endswith(".md"):
+                    url += "?plain=1"
+                if fragment:
+                    url += "#" + fragment
             return f'<a href="{html.escape(url)}">{label}</a>'
         out.append(re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, part))
     return "".join(out)
@@ -81,7 +89,7 @@ def release_notes(changelog, version):
             else:
                 paragraph.append(line.strip())
         flush()
-    lines.append(f'<p><a href="https://github.com/{REPOSITORY}/blob/main/CHANGELOG.md">All changes</a></p>')
+    lines.append(f'<p><a href="https://github.com/{REPOSITORY}/releases">All releases</a></p>')
     lines += ["</body>", "</html>"]
     return "\n".join(lines) + "\n"
 
