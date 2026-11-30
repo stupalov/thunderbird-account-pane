@@ -106,3 +106,30 @@ test("an unreachable version list is unknown, not a pass", () => {
     assert.match(r.stderr, /ACCOUNTPANE_COMPAT_UNKNOWN/);
   } finally { f.dispose(); }
 });
+
+test("a malformed version list is unknown, not a pass", () => {
+  const f = fixture();
+  try {
+    const garbage = join(tmpdir(), `accountpane-garbage-${process.pid}.json`);
+    writeFileSync(garbage, "<html>maintenance</html>");
+    try {
+      const r = f.run({ versionsUrl: pathToFileURL(garbage).href });
+      assert.equal(r.status, 2);
+      assert.match(r.stderr, /ACCOUNTPANE_COMPAT_UNKNOWN/);
+      assert.deepEqual(r.outputs, {});
+    } finally { rmSync(garbage, { force: true }); }
+  } finally { f.dispose(); }
+});
+
+test("a version whose tag has no source at all is unknown, not 'all internals missing'", () => {
+  const f = fixture();
+  try {
+    const versions = join(tmpdir(), `accountpane-versions-${process.pid}.json`);
+    writeFileSync(versions, JSON.stringify({ LATEST_THUNDERBIRD_VERSION: "161.0", LATEST_THUNDERBIRD_DEVEL_VERSION: "163.0b1" }));
+    try {
+      const r = f.run({ versionsUrl: pathToFileURL(versions).href });
+      assert.equal(r.status, 2);
+      assert.match(r.stderr, /no source files found for comm-beta THUNDERBIRD_163_0b1_RELEASE/);
+    } finally { rmSync(versions, { force: true }); }
+  } finally { f.dispose(); }
+});

@@ -26,7 +26,7 @@ class Unavailable(Exception):
 
 
 def fetch(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "accountpane-compat-check"})
+    request = urllib.request.Request(url, headers={"User-Agent": "version-check"})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             return response.read().decode("utf-8")
@@ -57,6 +57,7 @@ def release_tag(version):
 
 def missing_internals(checks, repo, tag, source_url):
     missing = []
+    found_any = False
     for check in checks:
         texts = []
         for path in check["files"]:
@@ -66,8 +67,12 @@ def missing_internals(checks, repo, tag, source_url):
         if not texts:
             missing.append(f"{' or '.join(check['files'])} (file not found)")
             continue
+        found_any = True
         missing += [f"`{needle}` in {check['files'][0]}" for needle in check["contains"]
                     if not any(needle in text for text in texts)]
+    if not found_any:
+        # No file at all: the tag or the repository layout is wrong, not every internal gone.
+        raise Unavailable(f"no source files found for {repo} {tag}")
     return missing
 
 
@@ -128,19 +133,20 @@ def main(argv):
     args = parser.parse_args(argv)
     try:
         max_version, results = run(args.manifest, args.internals, args.versions_url, args.source_url)
-    except Unavailable as error:
-        print(f"ACCOUNTPANE_COMPAT_UNKNOWN: {error}", file=sys.stderr)
+        text, attention = report(max_version, results)
+        if args.report:
+            Path(args.report).write_text(text, encoding="utf-8")
+        print(text, end="")
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                output.write(f"attention={'true' if attention else 'false'}\n")
+                output.write(f"target={max(r['major'] for r in attention) if attention else ''}\n")
+                released = any(r["channel"] == "release" for r in attention)
+                output.write(f"released={'true' if released else 'false'}\n")
+    except Exception as error:
+        # Anything unexpected (malformed JSON, a changed feed) is "unknown", never "fine".
+        print(f"ACCOUNTPANE_COMPAT_UNKNOWN: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
-    text, attention = report(max_version, results)
-    if args.report:
-        Path(args.report).write_text(text, encoding="utf-8")
-    print(text, end="")
-    if os.environ.get("GITHUB_OUTPUT"):
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-            output.write(f"attention={'true' if attention else 'false'}\n")
-            output.write(f"target={max(r['major'] for r in attention) if attention else ''}\n")
-            released = any(r["channel"] == "release" for r in attention)
-            output.write(f"released={'true' if released else 'false'}\n")
     return 1 if attention else 0
 
 

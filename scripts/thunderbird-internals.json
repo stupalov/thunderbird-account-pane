@@ -10,7 +10,6 @@
         "getRowForFolder(",
         "get activeModes()",
         "hideLocalFolders",
-        "_addFolderAndAncestors(",
         "function ensureFolderTreeRowIsVisible(",
         "function displayFolder(",
         "var folderPaneContextMenu",
