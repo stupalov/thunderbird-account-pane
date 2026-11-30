@@ -53,7 +53,7 @@
       "contains": ["var gMessage"]
     },
     {
-      "files": ["mail/base/content/templates/messagePaneTemplate.inc.xhtml", "mail/base/content/about3Pane.xhtml"],
+      "files": ["mail/base/content/templates/messagePaneTemplate.inc.xhtml"],
       "contains": ["id=\"messageBrowser\""]
     },
     {

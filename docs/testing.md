@@ -4,6 +4,28 @@ Native check: the maintainer's working profile on macOS, Thunderbird 158.0.1, a 
 pass on Thunderbird 140.17 ESR and Betterbird 140.13 in the Windows 11 VM, and Thunderbird 158.0.1
 and 153.5.1 ESR on Ubuntu 26.04 aarch64 (see 0.2.0 below).**
 
+## Unreleased: optional account and folder line in the message header (2026-11-30)
+
+Postbox shows "account - folder" under the time in the message header; AccountPane now offers it as an option (Add-ons Manager → AccountPane → Options, off by default). 304/304 automated tests pass. `scripts/check-thunderbird.py` finds the new internals (header ids, `MsgLoading`/`MsgLoaded`, `gMessage`, both `#messageBrowser`) in 161.0 and 162.0b2; the same strings were found by hand in the comm-esr140 source. Thunderbird 140 ESR was not run.
+
+Native run, Thunderbird 161.0 (build 20261120171716) on macOS, headless: a disposable copy of the fictional `AccountPane-test` profile with the branch build in its `extensions` folder and Tangaroa 0.2.8 installed but disabled, started with `-no-remote -marionette -headless` and driven from Marionette chrome scripts. Fictional messages were added to the copy (fixture A's Inbox: one message with To, one without, one reply; a Local Folders folder "Travel & Taxi"). The option was switched by clicking the real checkbox on the options page (loaded in a content tab, clicked from a frame script).
+
+| Scenario | Result |
+| --- | --- |
+| Option off (default): no line, `#dateLabel` stays in `#expandedtoRow`, no injected style | pass |
+| 3-pane preview, message with To: `fixture-a@accountpane-a.invalid - Inbox` under the time, right edges equal, 2 px below, same font size as the time | pass |
+| Message without To (date shown on the subject row): the line follows `#dateLabelSubject` | pass |
+| Selection change to another folder: `Local Folders - Travel & Taxi` | pass |
+| Message tab and standalone message window | pass |
+| `.eml` file opened in a tab (no folder): no line | pass |
+| Switching the option off with a message open removes the line and restores the native DOM; switching it on fills the open message without reselecting | pass |
+| Colour without Tangaroa: the time's colour at the header label opacity (0.7); with Tangaroa 0.2.8: `--tg-font-secondary` (`#5E6C79`), the same as the time | pass |
+| Conversation view (`mail.thread.conversation.enabled`, collapsed two-message thread): its embedded about:message gets no line; the preview is hidden | pass |
+| Disabling the add-on restores the native header; enabling it brings the line back | pass |
+| Restart: the option stays on | pass |
+
+Screenshots of the header with and without Tangaroa were taken (not committed). Not checked: Thunderbird 140 ESR, Windows and Linux, dark mode, right-to-left locales, news and IMAP folders, very long folder names (the line is cut with an ellipsis at 40 characters by CSS, untested). With Tangaroa, on the subject-row variant (no To) the line uses the secondary colour while Tangaroa leaves `#dateLabelSubject` in the primary colour; Tangaroa styles only `#dateLabel`.
+
 ## 0.2.7: Release Notes tab (2026-11-30)
 
 Thunderbird 161.0 on macOS, disposable copy of the fictional `AccountPane-test` profile, Marionette-driven. The released 0.2.6 XPI, with its `update_url` rewritten to a local HTTP server (test copy only, `extensions.checkUpdateSecurity` off), was updated through `AddonManager` to the 0.2.7 build from a local `updates.json` whose `update_info_url` pointed at the generated `release-notes.html`. Before the update `releaseNotesURI` was empty; the offered install and the updated add-on carried the URL, and it survived a restart. In the Add-ons Manager details view the **Release Notes** button was visible and showed sections 0.2.7, 0.2.6 and 0.2.5 with code spans intact after sanitising. After publishing, the GitHub-hosted page loaded the same way from the about:addons page. Its footer link to the rendered `CHANGELOG.md` on GitHub then failed in the maintainer's profile: Thunderbird opens such links in a content tab, and GitHub answers a rendered Markdown file there with its "Unicorn!" error page, while `/releases`, a release page and `?plain=1` file views load (checked with `openWebLinkIn`). The footer now links to `/releases`, relative `.md` links to `?plain=1`, and the v0.2.7 `release-notes.html` asset was regenerated. Not checked: how it looks (no screenshot).
