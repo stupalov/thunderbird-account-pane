@@ -12,16 +12,28 @@ var AccountPaneHeaderLine = (() => {
   align-items: flex-end;
   min-inline-size: 0;
 }
+/* With its date hidden the stack takes no part in layout, as the hidden
+ * native date does not (#expandedButtonsBox spaces its children apart). */
+.accountpane-date-stack:has(> .message-header-datetime[hidden]) {
+  display: none;
+}
 #expandedtoRow > .accountpane-date-stack {
   align-self: flex-start;
   flex-shrink: 0;
+}
+/* The row grows by the line; keep the recipients level with the time
+ * instead of centred in the taller row. */
+#expandedtoRow:has(> .accountpane-date-stack) > .header-row-grow {
+  align-self: flex-start;
 }
 :is(#expandedtoRow, #expandedButtonsBox) .accountpane-date-stack > .message-header-datetime {
   align-self: flex-end;
 }
 .accountpane-folder-line {
   margin: 0 6px;
-  max-inline-size: 40ch;
+  /* cqi falls back to the about:message viewport: a narrow message pane
+   * keeps room for the recipients. */
+  max-inline-size: min(40ch, 40cqi);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -29,8 +41,7 @@ var AccountPaneHeaderLine = (() => {
   color: var(--tg-font-secondary,
     color-mix(in srgb, currentColor calc(var(--message-header-label-opacity, 0.7) * 100%), transparent));
 }
-.accountpane-folder-line[hidden],
-.message-header-datetime[hidden] + .accountpane-folder-line {
+.accountpane-folder-line[hidden] {
   display: none;
 }`;
 

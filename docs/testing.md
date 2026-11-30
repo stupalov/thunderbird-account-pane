@@ -8,11 +8,11 @@ and 153.5.1 ESR on Ubuntu 26.04 aarch64 (see 0.2.0 below).**
 
 Postbox shows "account - folder" under the time in the message header; AccountPane now offers it as an option (Add-ons Manager → AccountPane → Options, off by default). 304/304 automated tests pass. `scripts/check-thunderbird.py` finds the new internals (header ids, `MsgLoading`/`MsgLoaded`, `gMessage`, both `#messageBrowser`) in 161.0 and 162.0b2; the same strings were found by hand in the comm-esr140 source. Thunderbird 140 ESR was not run.
 
-Native run, Thunderbird 161.0 (build 20261120171716) on macOS, headless: a disposable copy of the fictional `AccountPane-test` profile with the branch build in its `extensions` folder and Tangaroa 0.2.8 installed but disabled, started with `-no-remote -marionette -headless` and driven from Marionette chrome scripts. Fictional messages were added to the copy (fixture A's Inbox: one message with To, one without, one reply; a Local Folders folder "Travel & Taxi"). The option was switched by clicking the real checkbox on the options page (loaded in a content tab, clicked from a frame script).
+Native run, Thunderbird 161.0 (build 20261120171716) on macOS, headless: disposable copies of the fictional `AccountPane-test` profile with the branch build in their `extensions` folder and Tangaroa 0.2.8 installed but disabled, started with `-no-remote -marionette -headless` and driven from Marionette chrome scripts. Fictional messages were added to the copy (fixture A's Inbox: one message with To, one without, one reply, one with a three-line subject; a Local Folders folder "Travel & Taxi"). The option was switched by clicking the real checkbox on the options page, opened in a content tab (not inline in the Add-ons Manager) and clicked from a frame script.
 
 | Scenario | Result |
 | --- | --- |
-| Option off (default): no line, `#dateLabel` stays in `#expandedtoRow`, no injected style | pass |
+| Default on a fresh profile copy (no stored options): checkbox unchecked, no line, `#dateLabel` stays in `#expandedtoRow`, no injected style | pass |
 | 3-pane preview, message with To: `fixture-a@accountpane-a.invalid - Inbox` under the time, right edges equal, 2 px below, same font size as the time | pass |
 | Message without To (date shown on the subject row): the line follows `#dateLabelSubject` | pass |
 | Selection change to another folder: `Local Folders - Travel & Taxi` | pass |
@@ -23,8 +23,10 @@ Native run, Thunderbird 161.0 (build 20261120171716) on macOS, headless: a dispo
 | Conversation view (`mail.thread.conversation.enabled`, collapsed two-message thread): its embedded about:message gets no line; the preview is hidden | pass |
 | Disabling the add-on restores the native header; enabling it brings the line back | pass |
 | Restart: the option stays on | pass |
+| Three-line subject, option off and on: `#buttonsBox` stays at the top of its column (the wrapper around the hidden `#dateLabelSubject` takes no part in layout); the To recipients keep their native position (the row grows by the line below the time) | pass |
+| Narrow message pane (377 px): the line is capped at 40% of the pane (151 px) and cut with an ellipsis; the recipients keep 199 of 322 px; full text in the tooltip | pass |
 
-Screenshots of the header with and without Tangaroa were taken (not committed). Not checked: Thunderbird 140 ESR, Windows and Linux, dark mode, right-to-left locales, news and IMAP folders, very long folder names (the line is cut with an ellipsis at 40 characters by CSS, untested). With Tangaroa, on the subject-row variant (no To) the line uses the secondary colour while Tangaroa leaves `#dateLabelSubject` in the primary colour; Tangaroa styles only `#dateLabel`.
+Screenshots of the header with and without Tangaroa were taken (kept outside Git in `dist/header-line-20261130/`). Not checked: Thunderbird 140 ESR (source read only: there `#dateLabelSubject` sits directly in the subject row, which the wrapper handles the same way), Windows and Linux, dark mode, right-to-left locales, news and IMAP folders, signed or encrypted messages (crypto box in the button column). With Tangaroa, on the subject-row variant (no To) the line uses the secondary colour while Tangaroa leaves `#dateLabelSubject` in the primary colour; Tangaroa styles only `#dateLabel`.
 
 ## 0.2.7: Release Notes tab (2026-11-30)
 
