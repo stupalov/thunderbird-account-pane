@@ -13,6 +13,9 @@ ALLOWED_FILES = (
     "background.js",
     "lib/groups.js",
     "lib/model.js",
+    "lib/options.js",
+    "options/options.html",
+    "options/options.js",
     "experiment/schema.json",
     "experiment/implementation.js",
     "experiment/lifecycle.js",
@@ -21,6 +24,7 @@ ALLOWED_FILES = (
     "experiment/account-view.js",
     "experiment/controller.js",
     "experiment/account-pane.css",
+    "experiment/header-line.js",
     "_locales/en/messages.json",
     "_locales/ru/messages.json",
     "icons/accountpane-16.png",
@@ -78,8 +82,9 @@ def build(root, catalogue=False):
     manifest = data["manifest.json"]
     require(set(manifest) == {"manifest_version", "name", "version", "icons", "default_locale",
                               "description", "permissions", "background",
-                              "browser_specific_settings", "experiment_apis"})
-    require(manifest["background"] == {"scripts": ["lib/groups.js", "background.js"]})
+                              "browser_specific_settings", "options_ui", "experiment_apis"})
+    require(manifest["background"] == {"scripts": ["lib/groups.js", "lib/options.js", "background.js"]})
+    require(manifest["options_ui"] == {"page": "options/options.html"})
     require(manifest["manifest_version"] == 2 and manifest["version"] == "0.2.7")
     icons = {str(size): f"icons/accountpane-{size}.png" for size in (16, 32, 48, 64, 128)}
     require(manifest["icons"] == icons and all(path in inputs for path in icons.values()))
@@ -92,7 +97,8 @@ def build(root, catalogue=False):
     require(experiment == {"schema": "experiment/schema.json", "parent": {
         "scopes": ["addon_parent"], "paths": [["accountPane"]],
         "script": "experiment/implementation.js"}})
-    references = [*manifest["background"]["scripts"], experiment["schema"], experiment["parent"]["script"]]
+    references = [*manifest["background"]["scripts"], manifest["options_ui"]["page"],
+                  experiment["schema"], experiment["parent"]["script"]]
     for reference in references:
         require(isinstance(reference, str))
         path = PurePosixPath(reference)
@@ -104,7 +110,7 @@ def build(root, catalogue=False):
     type_ids = {value["id"] for value in types}
     require(len(type_ids) == len(types))
     validate_json_refs(schema, type_ids)
-    require({function["name"] for function in schema[0]["functions"]} == {"start", "settingsChanged"})
+    require({function["name"] for function in schema[0]["functions"]} == {"start", "settingsChanged", "setOptions"})
     require(all(function.get("async") is True for function in schema[0]["functions"]))
     require({event["name"] for event in schema[0]["events"]} == {"onStateChanged"})
     message_ids = set(re.findall(r"__MSG_([A-Za-z0-9_]+)__", json.dumps(manifest)))
@@ -114,7 +120,8 @@ def build(root, catalogue=False):
                                   "expandAccounts", "collapseAccounts", "unreadCount", "totalCount",
                                   "newMessages", "newAccountGroup", "renameGroup", "deleteGroup",
                                   "openInNewTab", "openInNewWindow", "moveToGroup", "newGroupPromptTitle",
-                                  "renameGroupPromptTitle", "groupNamePrompt", "expandGroup", "collapseGroup"}:
+                                  "renameGroupPromptTitle", "groupNamePrompt", "expandGroup", "collapseGroup",
+                                  "optionsHeading", "headerFolderLine", "headerFolderLineHint"}:
             require(isinstance(messages[key]["message"], str) and bool(messages[key]["message"]))
     output_dir = root / "dist"
     require(not output_dir.is_symlink())

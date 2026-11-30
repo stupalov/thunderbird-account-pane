@@ -18,5 +18,8 @@
   "renameGroupPromptTitle": { "message": "Rename Account Group" },
   "groupNamePrompt": { "message": "Group name:" },
   "expandGroup": { "message": "Expand {name}" },
-  "collapseGroup": { "message": "Collapse {name}" }
+  "collapseGroup": { "message": "Collapse {name}" },
+  "optionsHeading": { "message": "Message header" },
+  "headerFolderLine": { "message": "Show the account and folder under the date" },
+  "headerFolderLineHint": { "message": "Adds a line such as “Work - Inbox” under the time in the message header, as in Postbox. Messages opened from a file have no folder and show no line." }
 }

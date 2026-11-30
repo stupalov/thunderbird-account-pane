@@ -24,12 +24,14 @@ test("build emits only reviewed addon files and validates archived manifest", ()
       join(f.root, "dist/accountpane-0.2.7.xpi")], { encoding: "utf8" });
     assert.equal(inspect.status, 0, inspect.stderr); const artifact = JSON.parse(inspect.stdout);
     assert.deepEqual(artifact.files, ["_locales/en/messages.json", "_locales/ru/messages.json", "background.js",
-      "experiment/account-pane.css", "experiment/account-view.js", "experiment/controller.js", "experiment/implementation.js",
-      "experiment/lifecycle.js", "experiment/schema.json", "experiment/thunderbird-adapter.js", "experiment/tree-filter.js",
+      "experiment/account-pane.css", "experiment/account-view.js", "experiment/controller.js", "experiment/header-line.js",
+      "experiment/implementation.js", "experiment/lifecycle.js", "experiment/schema.json", "experiment/thunderbird-adapter.js", "experiment/tree-filter.js",
       "icons/accountpane-128.png", "icons/accountpane-16.png", "icons/accountpane-32.png",
-      "icons/accountpane-48.png", "icons/accountpane-64.png", "lib/groups.js", "lib/model.js", "manifest.json"]);
-    assert.equal(artifact.files.length, 19);
-    assert.deepEqual(artifact.manifest.background.scripts, ["lib/groups.js", "background.js"]);
+      "icons/accountpane-48.png", "icons/accountpane-64.png", "lib/groups.js", "lib/model.js", "lib/options.js", "manifest.json",
+      "options/options.html", "options/options.js"]);
+    assert.equal(artifact.files.length, 23);
+    assert.deepEqual(artifact.manifest.background.scripts, ["lib/groups.js", "lib/options.js", "background.js"]);
+    assert.deepEqual(artifact.manifest.options_ui, { page: "options/options.html" });
     const props = JSON.parse(readFileSync(join(f.root, "addon/experiment/schema.json")))[0].types[0].properties;
     for (const key of ["selectedGroupId", "collapsedGroups", "defaultGroupName", "groups", "membership"]) assert.ok(key in props, key);
     assert.equal(artifact.manifest.version, "0.2.7");
@@ -102,7 +104,7 @@ test("build rejects file symlinks and symlinked parent directories without emitt
   }
 });
 test("build rejects malformed JSON, unsafe manifest references, changed icon paths and missing locale labels", () => {
-  for (const variant of ["json", "path", "label", "schema", "extra-reference", "integer-enum", "icon-path"]) {
+  for (const variant of ["json", "path", "label", "schema", "extra-reference", "integer-enum", "icon-path", "options-page"]) {
     const f = fixture();
     try {
       const file = join(f.root, "addon/manifest.json"); const manifest = JSON.parse(readFileSync(file));
@@ -110,6 +112,7 @@ test("build rejects malformed JSON, unsafe manifest references, changed icon pat
       if (variant === "path") { manifest.background.scripts = ["../outside.js"]; writeFileSync(file, JSON.stringify(manifest)); }
       if (variant === "extra-reference") { manifest.content_scripts = [{ matches: ["https://fixture.invalid/*"], js: ["../outside.js"] }]; writeFileSync(file, JSON.stringify(manifest)); }
       if (variant === "icon-path") { manifest.icons[16] = "icons/other.png"; writeFileSync(file, JSON.stringify(manifest)); }
+      if (variant === "options-page") { manifest.options_ui = { page: "../outside.html" }; writeFileSync(file, JSON.stringify(manifest)); }
       if (variant === "label") writeFileSync(join(f.root, "addon/_locales/en/messages.json"), "{}");
       if (variant === "integer-enum") {
         const schemaFile = join(f.root, "addon/experiment/schema.json"), schema = JSON.parse(readFileSync(schemaFile));
@@ -125,10 +128,11 @@ test("build rejects malformed JSON, unsafe manifest references, changed icon pat
   }
 });
 
-test("build requires every account-group locale label in en and ru", () => {
+test("build requires every account-group and options locale label in en and ru", () => {
   for (const locale of ["en", "ru"]) {
     for (const key of ["newAccountGroup", "renameGroup", "deleteGroup", "openInNewTab", "openInNewWindow", "moveToGroup",
-      "newGroupPromptTitle", "renameGroupPromptTitle", "groupNamePrompt", "expandGroup", "collapseGroup"]) {
+      "newGroupPromptTitle", "renameGroupPromptTitle", "groupNamePrompt", "expandGroup", "collapseGroup",
+      "optionsHeading", "headerFolderLine", "headerFolderLineHint"]) {
       const f = fixture();
       try {
         const file = join(f.root, `addon/_locales/${locale}/messages.json`), messages = JSON.parse(readFileSync(file));

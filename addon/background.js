@@ -114,4 +114,25 @@ if (typeof browser !== "undefined") {
       return writer;
     })();
   })();
+  (() => {
+    // Options apply live. Every change re-reads the stored value, so the last
+    // applied state is the latest one even if notifications overlap.
+    let chain = Promise.resolve();
+    const apply = () => {
+      chain = chain.then(async () => {
+        let value;
+        try {
+          value = (await browser.storage.local.get("options")).options;
+        } catch {
+          console.error("ACCOUNTPANE_OPTIONS_READ_FAILED");
+        }
+        await browser.accountPane.setOptions(AccountPaneOptions.normalize(value));
+      }).catch(() => console.error("ACCOUNTPANE_OPTIONS_APPLY_FAILED"));
+      return chain;
+    };
+    browser.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && Object.hasOwn(changes, "options")) apply();
+    });
+    apply();
+  })();
 }

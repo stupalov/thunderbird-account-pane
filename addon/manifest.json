@@ -17,6 +17,7 @@
   "background": {
     "scripts": [
       "lib/groups.js",
+      "lib/options.js",
       "background.js"
     ]
   },
@@ -27,6 +28,9 @@
       "strict_max_version": "162.*",
       "update_url": "https://github.com/stupalov/thunderbird-account-pane/releases/latest/download/updates.json"
     }
+  },
+  "options_ui": {
+    "page": "options/options.html"
   },
   "experiment_apis": {
     "accountPane": {

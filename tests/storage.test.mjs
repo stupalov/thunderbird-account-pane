@@ -6,6 +6,7 @@ import vm from "node:vm";
 import { loadScripts } from "./load-script.mjs";
 const path = fileURLToPath(new URL("../addon/background.js", import.meta.url));
 const groupsPath = fileURLToPath(new URL("../addon/lib/groups.js", import.meta.url));
+const optionsPath = fileURLToPath(new URL("../addon/lib/options.js", import.meta.url));
 const plain = value => JSON.parse(JSON.stringify(value));
 const empty = { version: 2, selectedAccountId: null, selectedGroupId: null, collapsedGroups: [],
   lastFolders: {}, defaultGroupName: null, groups: [], membership: {} };
@@ -65,17 +66,17 @@ function backgroundFixture({ rejectBroadcast = false, readFails = false } = {}) 
   storageModule(); let listener, releaseRead, releaseBroadcast; const events = [], logs = [];
   const read = new Promise(r => { releaseRead = r; });
   let broadcasts = 0;
-  const browser = { storage: { local: {
-    async get(key) { events.push("read"); assert.equal(key, "settings"); await read;
+  const browser = { storage: { onChanged: { addListener() {} }, local: {
+    async get(key) { if (key === "options") return {}; events.push("read"); assert.equal(key, "settings"); await read;
       if (readFails) throw Error("private"); return { settings: { version: 1, selectedAccountId: null, lastFolders: {} } }; },
     async set(value) { events.push(["write", plain(value.settings)]); } } }, accountPane: {
-    onStateChanged: { addListener(cb) { events.push("listen"); listener = cb; } },
+    onStateChanged: { addListener(cb) { events.push("listen"); listener = cb; } }, async setOptions() {},
     async start(settings) { events.push(["start", plain(settings)]); },
     async settingsChanged(settings) { events.push(["broadcast", plain(settings)]); broadcasts++;
       if (rejectBroadcast && broadcasts === 1) throw Error("private");
       if (!rejectBroadcast && broadcasts === 1) await new Promise(r => { releaseBroadcast = r; }); } } };
   const scope = vm.createContext({ browser, console: { error: code => logs.push(code) } });
-  for (const file of [groupsPath, path]) vm.runInContext(readFileSync(file, "utf8"), scope);
+  for (const file of [groupsPath, optionsPath, path]) vm.runInContext(readFileSync(file, "utf8"), scope);
   return { events, logs, fire: patch => listener(patch), releaseRead: () => releaseRead(), releaseBroadcast: () => releaseBroadcast() };
 }
 test("background listens before read/start and awaits every successful snapshot in persistence order", async () => {
@@ -153,4 +154,45 @@ test("copyPatch ignores malformed group patches", () => {
   assert.deepEqual(plain(storage.copyPatch({ createGroup: { groupId: "g-1", name: "W", extra: 1 },
     pruneMembership: { accountIds: ["a"] } })),
     { createGroup: { groupId: "g-1", name: "W" }, pruneMembership: { accountIds: ["a"] } });
+});
+
+const optionsModule = () => loadScripts([optionsPath], "AccountPaneOptions");
+test("options default off and accept only a boolean true", () => {
+  const { normalize, DEFAULTS } = optionsModule();
+  assert.deepEqual(plain(DEFAULTS), { headerFolderLine: false });
+  for (const value of [undefined, null, [], "on", 1, {}, { headerFolderLine: "true" }, { headerFolderLine: 1 }]) {
+    assert.deepEqual(plain(normalize(value)), { headerFolderLine: false });
+  }
+  assert.deepEqual(plain(normalize({ headerFolderLine: true, other: true })), { headerFolderLine: true });
+});
+function optionsFixture({ stored = undefined, readFails = false, rejectApply = false } = {}) {
+  const applied = [], logs = []; let changed;
+  const browser = { storage: {
+    onChanged: { addListener(cb) { changed = cb; } },
+    local: { async get(key) {
+      if (key === "settings") return {};
+      assert.equal(key, "options"); if (readFails) throw Error("private"); return { options: stored }; },
+    async set() {} } },
+    accountPane: { onStateChanged: { addListener() {} }, async start() {}, async settingsChanged() {},
+      async setOptions(options) { applied.push(plain(options)); if (rejectApply) throw Error("private"); } } };
+  const scope = vm.createContext({ browser, console: { error: code => logs.push(code) } });
+  for (const file of [groupsPath, optionsPath, path]) vm.runInContext(readFileSync(file, "utf8"), scope);
+  return { applied, logs, set: value => { stored = value; }, change: (changes, area) => changed(changes, area) };
+}
+test("background applies stored options at startup and again on every local options change", async () => {
+  const f = optionsFixture({ stored: { headerFolderLine: true } }); await tick();
+  assert.deepEqual(f.applied, [{ headerFolderLine: true }]);
+  f.set({ headerFolderLine: false }); f.change({ options: { newValue: { headerFolderLine: false } } }, "local"); await tick();
+  f.change({ options: {} }, "sync"); f.change({ settings: {} }, "local"); await tick();
+  assert.deepEqual(f.applied, [{ headerFolderLine: true }, { headerFolderLine: false }]);
+  f.set({ headerFolderLine: true }); f.change({ options: {} }, "local"); f.change({ options: {} }, "local"); await tick();
+  assert.deepEqual(f.applied.slice(2), [{ headerFolderLine: true }, { headerFolderLine: true }], "applies the stored, latest value");
+  assert.deepEqual(f.logs, []);
+});
+test("unreadable options apply the safe default and failures log fixed codes", async () => {
+  const f = optionsFixture({ readFails: true }); await tick();
+  assert.deepEqual(f.applied, [{ headerFolderLine: false }]); assert.deepEqual(f.logs, ["ACCOUNTPANE_OPTIONS_READ_FAILED"]);
+  const g = optionsFixture({ stored: { headerFolderLine: true }, rejectApply: true }); await tick();
+  assert.deepEqual(g.logs, ["ACCOUNTPANE_OPTIONS_APPLY_FAILED"]);
+  g.change({ options: {} }, "local"); await tick(); assert.equal(g.applied.length, 2, "a failure does not stop later changes");
 });

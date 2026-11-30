@@ -1,7 +1,7 @@
 [
   {
     "namespace": "accountPane",
-    "description": "Local account pane selection and folder history.",
+    "description": "Local account pane selection, folder history and user options.",
     "types": [
       {
         "id": "Settings",
@@ -17,6 +17,13 @@
           "groups": { "optional": true, "type": "array", "items": { "type": "object", "properties": {
             "id": { "type": "string" }, "name": { "type": "string" } } } },
           "membership": { "optional": true, "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      },
+      {
+        "id": "Options",
+        "type": "object",
+        "properties": {
+          "headerFolderLine": { "type": "boolean" }
         }
       },
       {
@@ -53,7 +60,9 @@
       { "name": "start", "type": "function", "async": true,
         "parameters": [{ "name": "settings", "$ref": "Settings" }] },
       { "name": "settingsChanged", "type": "function", "async": true,
-        "parameters": [{ "name": "settings", "$ref": "Settings" }] }
+        "parameters": [{ "name": "settings", "$ref": "Settings" }] },
+      { "name": "setOptions", "type": "function", "async": true,
+        "parameters": [{ "name": "options", "$ref": "Options" }] }
     ],
     "events": [
       { "name": "onStateChanged", "type": "function",
