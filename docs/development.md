@@ -17,7 +17,7 @@ No third-party dependencies or npm installation are needed. The builder creates 
 shasum -a 256 dist/accountpane-*.xpi
 ```
 
-The package contains a fixed allowlist of 19 add-on files, including five PNG icon sizes. The source SVG, documentation, tests, profiles, mail, and secrets are not packaged. Unchanged inputs produce the same bytes across repeated builds. Generated XPI files are not source-controlled.
+The package contains a fixed allowlist of 23 add-on files, including five PNG icon sizes and the options page (`options/`). The source SVG, documentation, tests, profiles, mail, and secrets are not packaged. Unchanged inputs produce the same bytes across repeated builds. Generated XPI files are not source-controlled.
 
 To also build the variant for the add-on catalogue, run `python3 scripts/build.py --catalogue`. It writes `dist/accountpane-<version>-atn.xpi`, identical except that `update_url` is removed from the manifest (the catalogue rejects `update_url` for listed add-ons). `python3 scripts/update-manifest.py` then generates `dist/updates.json` from `dist/accountpane-<version>.xpi` (version and Gecko bounds from the manifest inside the XPI, SHA-256 of the file); it refuses the catalogue variant. It also writes `dist/release-notes.html` from the newest three sections of `CHANGELOG.md`, and refuses to run unless the newest section is the version being released. `updates.json` points `update_info_url` at that file in the release; Thunderbird stores the address when it installs the update and shows the page on the add-on's **Release Notes** tab (fetched each time, sanitised: no scripts, styles or images). Copies installed from a file or the catalogue have no such address.
 

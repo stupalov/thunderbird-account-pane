@@ -9,6 +9,44 @@ var accountPane = class extends ExtensionCommon.ExtensionAPI {
     this._lifecycle = null;
     this._starting = null;
     this._settings = null;
+    this._headerLine = null;
+  }
+
+  // Options apply live; the header line has its own window watch and scope.
+  _setOptions(options) {
+    if (this._disposed) return;
+    const enabled = options?.headerFolderLine === true;
+    if (!enabled) {
+      this._stopHeaderLine();
+      return;
+    }
+    if (this._headerLine) return;
+    const { ExtensionSupport } = ChromeUtils.importESModule("resource:///modules/ExtensionSupport.sys.mjs");
+    const scope = {};
+    Services.scriptloader.loadSubScriptWithOptions(this.extension.rootURI.resolve("experiment/header-line.js"), {
+      target: scope, allowUnsafeURL: true
+    });
+    const listenerId = `${this.extension.id}:headerLine`;
+    const hooks = { watchWindows: (onLoadWindow, onUnloadWindow) => {
+      let registered = false;
+      try {
+        registered = ExtensionSupport.registerWindowListener(listenerId, {
+          chromeURLs: ["chrome://messenger/content/messenger.xhtml",
+            "chrome://messenger/content/messageWindow.xhtml"], onLoadWindow, onUnloadWindow });
+        if (!registered) throw new Error();
+      } catch {
+        ExtensionSupport.unregisterWindowListener(listenerId);
+        throw new Error("ACCOUNTPANE_WINDOW_LISTENER_FAILED");
+      }
+      return () => ExtensionSupport.unregisterWindowListener(listenerId);
+    } };
+    this._headerLine = scope.AccountPaneHeaderLine.create({ hooks });
+    this._headerLine.start();
+  }
+
+  _stopHeaderLine() {
+    this._headerLine?.dispose();
+    this._headerLine = null;
   }
 
   _stopPanes() {
@@ -156,6 +194,14 @@ var accountPane = class extends ExtensionCommon.ExtensionAPI {
   getAPI(context) {
     return { accountPane: {
       start: settings => this._start(settings),
+      setOptions: async options => {
+        try {
+          this._setOptions(options);
+        } catch {
+          this._stopHeaderLine();
+          throw new Error("ACCOUNTPANE_OPTIONS_FAILED");
+        }
+      },
       settingsChanged: async settings => {
         if (this._disposed) return;
         this._settings = settings;
@@ -181,6 +227,7 @@ var accountPane = class extends ExtensionCommon.ExtensionAPI {
     this._disposed = true;
     this._fire = null;
     this._stopPanes();
+    this._stopHeaderLine();
     if (!isAppShutdown) Services.obs.notifyObservers(null, "startupcache-invalidate", null);
   }
 };

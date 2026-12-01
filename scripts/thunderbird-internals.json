@@ -39,6 +39,26 @@
     {
       "files": ["mailnews/base/src/FolderUtils.sys.mjs"],
       "contains": ["function compareFolders("]
+    },
+    {
+      "files": ["mail/base/content/msgHdrView.inc.xhtml", "mail/base/content/aboutMessage.xhtml"],
+      "contains": ["id=\"messageHeader\"", "id=\"expandedtoRow\"", "id=\"dateLabel\"", "id=\"dateLabelSubject\""]
+    },
+    {
+      "files": ["mail/base/content/msgHdrView.js"],
+      "contains": ["new CustomEvent(\"MsgLoading\"", "new CustomEvent(\"MsgLoaded\"", "dateLabelSubject.hidden"]
+    },
+    {
+      "files": ["mail/base/content/aboutMessage.js"],
+      "contains": ["var gMessage"]
+    },
+    {
+      "files": ["mail/base/content/templates/messagePaneTemplate.inc.xhtml"],
+      "contains": ["id=\"messageBrowser\""]
+    },
+    {
+      "files": ["mail/base/content/messageWindow.xhtml"],
+      "contains": ["id=\"messageBrowser\""]
     }
   ]
 }

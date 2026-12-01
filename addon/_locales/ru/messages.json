@@ -18,5 +18,8 @@
   "renameGroupPromptTitle": { "message": "Переименовать группу аккаунтов" },
   "groupNamePrompt": { "message": "Название группы:" },
   "expandGroup": { "message": "Развернуть «{name}»" },
-  "collapseGroup": { "message": "Свернуть «{name}»" }
+  "collapseGroup": { "message": "Свернуть «{name}»" },
+  "optionsHeading": { "message": "Заголовок письма" },
+  "headerFolderLine": { "message": "Показывать аккаунт и папку под датой" },
+  "headerFolderLineHint": { "message": "Добавляет под временем в заголовке письма строку вида «Работа - Входящие», как в Postbox. У писем, открытых из файла, папки нет, и строка не показывается." }
 }

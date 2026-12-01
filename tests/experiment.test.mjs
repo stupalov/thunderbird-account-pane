@@ -20,7 +20,7 @@ function fixture({ failFilter = false, delayCSS = false, failController = false,
     dispose: () => events.push("adapter-dispose") };
   const filter = { dispose: () => events.push("filter-dispose") };
   const view = { dispose: () => events.push("view-dispose") };
-  let follow, select, save, expand, contextMenu, reorder, move;
+  let follow, select, save, expand, contextMenu, reorder, move, headerHooks;
   const helpers = {
     AccountPaneModel: {}, AccountPaneGroups: {},
     AccountPaneAdapter: { create(options) { assert.equal(options.window, pane);
@@ -48,6 +48,8 @@ function fixture({ failFilter = false, delayCSS = false, failController = false,
         groupMenu: id => id === "g-1" ? { canDelete: true, name: "Work", customName: "Work", openTarget: { uri: "fixture://a/Inbox" } } :
           { canDelete: false, name: "All Accounts", customName: "", openTarget: null },
         updateSettings: value => events.push(["settings", value]) }; controllers.push(controller); return controller; } },
+    AccountPaneHeaderLine: { create(options) { headerHooks = options.hooks; events.push("header-create");
+      return { start() { events.push("header-start"); }, dispose() { events.push("header-dispose"); } }; } },
     AccountPaneLifecycle: { create(options) { attach = options.attachPane;
       return { start() { events.push("start"); }, dispose() { events.push("lifecycle-dispose"); disposer?.(); } }; } }
   };
@@ -68,7 +70,8 @@ function fixture({ failFilter = false, delayCSS = false, failController = false,
     obs: { notifyObservers(subject, topic, data) { events.push(["notify", subject, topic, data]); } } };
   class ExtensionAPI { constructor(extension) { this.extension = extension; } }
   class EventManager { constructor(options) { register = options.register; } api() { return { register }; } }
-  const ExtensionSupport = { registerWindowListener: () => true, unregisterWindowListener() {} };
+  const ExtensionSupport = { registerWindowListener(id, options) { events.push(["register", id, options.chromeURLs]); return true; },
+    unregisterWindowListener(id) { events.push(["unregister", id]); } };
   const NetUtil = { asyncFetch(options, callback) { if (failCSS) throw Error("private fixture://uri"); assert.equal(options.loadUsingSystemPrincipal, true);
       assert.ok(options.uri.startsWith(packagedRootURI ?? "moz-extension://fixture/")); cssCallback = callback;
       if (!delayCSS) callback({ available: () => 11, close() {} }, 0); }, readInputStreamToString: () => "fixture CSS" };
@@ -88,7 +91,7 @@ function fixture({ failFilter = false, delayCSS = false, failController = false,
     expand: (...args) => expand(...args), contextMenu: (...args) => contextMenu(...args),
     reorder: (...args) => reorder(...args), move: (...args) => move(...args),
     save: patch => save(patch), completeCSS: () => cssCallback({ available: () => 11, close() {} }, 0),
-    listen: fire => register(fire), scope };
+    listen: fire => register(fire), headerHooks: () => headerHooks, scope };
 }
 test("Experiment isolates helpers and wires controller adapter filter view and save result", async () => {
   const f = fixture(); const result = Promise.resolve("ack"); const patches = [];
@@ -216,5 +219,30 @@ test("implementation loads lib/groups.js and passes group labels", async () => {
   assert.equal(fallback.openInNewTab.disabled, true); assert.equal(fallback.delete.disabled, true);
   before = f.events.length; fallback.openInNewTab.onCommand(); fallback.rename.onCommand();
   assert.deepEqual(f.events.slice(before), [["prompt", "renameGroupPromptTitle!", "groupNamePrompt!", ""]]);
+  f.implementation.onShutdown(true);
+});
+
+test("setOptions loads the header line on demand, toggles it live and stops it on shutdown", async () => {
+  const f = fixture();
+  await f.api.setOptions({ headerFolderLine: false });
+  assert.equal(f.loaded.length, 0); assert.ok(!f.events.includes("header-create"));
+  await f.api.setOptions({ headerFolderLine: true }); await f.api.setOptions({ headerFolderLine: true });
+  assert.deepEqual(f.loaded.map(item => item.url), ["moz-extension://fixture/experiment/header-line.js"]);
+  assert.deepEqual(f.events.filter(v => typeof v === "string" && v.startsWith("header")), ["header-create", "header-start"]);
+  const stop = f.headerHooks().watchWindows(() => {}, () => {});
+  assert.deepEqual(JSON.parse(JSON.stringify(f.events.at(-1))), ["register", "accountpane@stupalov.github.io:headerLine",
+    ["chrome://messenger/content/messenger.xhtml", "chrome://messenger/content/messageWindow.xhtml"]]);
+  stop(); assert.deepEqual(f.events.at(-1), ["unregister", "accountpane@stupalov.github.io:headerLine"]);
+  await f.api.setOptions({ headerFolderLine: false }); assert.equal(f.events.at(-1), "header-dispose");
+  await f.api.setOptions({ headerFolderLine: true }); assert.equal(f.loaded.length, 2);
+  f.implementation.onShutdown(false); assert.ok(f.events.includes("header-dispose"));
+  assert.equal(f.events.filter(v => v === "header-dispose").length, 2);
+  await f.api.setOptions({ headerFolderLine: true });
+  assert.equal(f.events.filter(v => v === "header-create").length, 2, "no header line after shutdown");
+});
+test("header line runs without the account pane listener", async () => {
+  const f = fixture();
+  await f.api.setOptions({ headerFolderLine: true });
+  assert.ok(f.events.includes("header-start")); assert.ok(!f.events.includes("start"));
   f.implementation.onShutdown(true);
 });
