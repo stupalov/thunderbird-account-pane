@@ -20,6 +20,6 @@
   "expandGroup": { "message": "Expand {name}" },
   "collapseGroup": { "message": "Collapse {name}" },
   "optionsHeading": { "message": "Message header" },
-  "headerFolderLine": { "message": "Show the account and folder under the date" },
-  "headerFolderLineHint": { "message": "Adds a line such as “Work - Inbox” under the time in the message header, as in Postbox. Messages opened from a file have no folder and show no line." }
+  "headerFolderLine": { "message": "Show the folder in the subject line" },
+  "headerFolderLineHint": { "message": "Adds the message's folder, such as “Inbox”, at the right end of the subject line in the message header, as in Postbox. Hover it to see the account too. Messages opened from a file have no folder and show no label." }
 }

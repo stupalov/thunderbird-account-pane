@@ -4,29 +4,29 @@ Native check: the maintainer's working profile on macOS, Thunderbird 158.0.1, a 
 pass on Thunderbird 140.17 ESR and Betterbird 140.13 in the Windows 11 VM, and Thunderbird 158.0.1
 and 153.5.1 ESR on Ubuntu 26.04 aarch64 (see 0.2.0 below).**
 
-## Unreleased: optional account and folder line in the message header (2026-11-30)
+## Unreleased: optional folder label in the subject line (2026-12-01)
 
-Postbox shows "account - folder" under the time in the message header; AccountPane now offers it as an option (Add-ons Manager → AccountPane → Options, on by default; upgrading users see it without changing anything). 304/304 automated tests pass. `scripts/check-thunderbird.py` finds the new internals (header ids, `MsgLoading`/`MsgLoaded`, `gMessage`, both `#messageBrowser`) in 161.0 and 162.0b2; the same strings were found by hand in the comm-esr140 source. Thunderbird 140 ESR was not run.
+Postbox shows the message's folder at the right end of the subject line. AccountPane now offers it as an option (Add-ons Manager → AccountPane → Options, on by default; upgrading users see it without changing anything): the folder name, with "account - folder" as its tooltip. It replaces the unreleased "account - folder" line under the time (PR #21), which made the To row taller. 304/304 automated tests pass. `scripts/check-thunderbird.py` finds the internals it uses (`#messageHeader`, `#expandedsubjectRow`, `#expandedsubjectBox`, `MsgLoading`/`MsgLoaded`, `gMessage`, both `#messageBrowser`) in 161.0 and 162.0b3; comm-esr140 has the same `#expandedsubjectRow` markup (read, not run).
 
-Native run, Thunderbird 161.0 (build 20261120171716) on macOS, headless: disposable copies of the fictional `AccountPane-test` profile with the branch build in their `extensions` folder and Tangaroa 0.2.8 installed but disabled, started with `-no-remote -marionette -headless` and driven from Marionette chrome scripts. Fictional messages were added to the copy (fixture A's Inbox: one message with To, one without, one reply, one with a three-line subject; a Local Folders folder "Travel & Taxi"). The option was switched by clicking the real checkbox on the options page, opened in a content tab (not inline in the Add-ons Manager) and clicked from a frame script.
+Native run, Thunderbird 161.0 (build 20261120171716) on macOS, headless: a disposable copy of the fictional `AccountPane-test` profile with the branch build and Tangaroa 0.2.8 (active) in its `extensions` folder, `ui.useOverlayScrollbars=0` (classic scrollbars) and `mail.pane_config.dynamic=0` (classic layout), started with `-no-remote -marionette -headless` and driven from Marionette chrome scripts. Window 2000×1080 (message pane 1720 px), the label column shown (`message-header-hide-label-column` removed). Fictional messages: fixture A's Inbox with To, without To, a reply, a three-line subject and "✈️ Chelsea–Liverpool maçını Londra'da izlemeye ve uçak bileti kazanmaya ne dersin? ⚽"; a Local Folders folder "Travel & Taxi". The option was switched by clicking the real checkbox on the options page.
 
 | Scenario | Result |
 | --- | --- |
-| Default on a fresh profile copy (no stored options): checkbox checked, `fixture-a@accountpane-a.invalid - Inbox` under the time | pass |
-| 3-pane preview, message with To: `fixture-a@accountpane-a.invalid - Inbox` under the time, right edges equal, 2 px below, same font size as the time | pass |
-| Message without To (date shown on the subject row): the line follows `#dateLabelSubject` | pass |
-| Selection change to another folder: `Local Folders - Travel & Taxi` | pass |
+| Short subject: one line, "Inbox" at the right end of the subject row, after `#expandedsubjectBox`; its baseline 1 px above the subject's first-line bottom (12 px label, 14.85 px subject); colour `--tg-font-secondary` (`#5E6C79`) | pass |
+| Long Turkish subject: one line, `#expandedsubjectBox` fills the row up to the label (1588 of 1637 px), `scrollHeight == clientHeight` (27) | pass |
+| Three-line subject in a narrow pane (620 px): clamped to three lines, no scrollbar (78/78), label at the right on the first line | pass |
+| Message without To: order subject … "Inbox" … `#dateLabelSubject` (the native button column) | pass |
+| Narrow pane (620 px): short, Turkish (two lines, 52/52) and no-To subjects; the label keeps its width, the subject wraps | pass |
+| Dark mode (`ui.systemUsesDarkTheme=1`): label in Tangaroa's dark secondary colour; no-To row with the dark-reader toggle, label still on the subject's first line | pass |
+| Another folder: "Travel & Taxi", tooltip "Local Folders - Travel & Taxi" | pass |
 | Message tab and standalone message window | pass |
-| `.eml` file opened in a tab (no folder): no line | pass |
-| Switching the option off with a message open removes the line and restores the native DOM; switching it on fills the open message without reselecting | pass |
-| Colour without Tangaroa: the time's colour at the header label opacity (0.7); with Tangaroa 0.2.8: `--tg-font-secondary` (`#5E6C79`), the same as the time | pass |
-| Conversation view (`mail.thread.conversation.enabled`, collapsed two-message thread): its embedded about:message gets no line; the preview is hidden | pass |
-| Disabling the add-on restores the native header; enabling it brings the line back | pass |
-| Restart: the option stays on; switched off, it stays off (checkbox unchecked, `#dateLabel` back in `#expandedtoRow`, no injected style) | pass |
-| Three-line subject, option off and on: `#buttonsBox` stays at the top of its column (the wrapper around the hidden `#dateLabelSubject` takes no part in layout); the To recipients keep their native position (the row grows by the line below the time) | pass |
-| Narrow message pane (377 px): the line is capped at 40% of the pane (151 px) and cut with an ellipsis; the recipients keep 199 of 322 px; full text in the tooltip | pass |
+| `.eml` file opened in a tab (no folder): label hidden | pass |
+| Switching the option off with a message open removes the label and style; switching it on fills the open message | pass |
+| Conversation view: its embedded about:message gets no label | pass |
+| Disabling the add-on restores the native subject row; enabling it brings the label back | pass |
+| On by default on a fresh profile, switched off stays off after a restart (checked for PR #21; the option code is unchanged) | pass |
 
-Screenshots of the header with and without Tangaroa were taken (kept outside Git in `dist/header-line-20261130/`). Not checked: Thunderbird 140 ESR (source read only: there `#dateLabelSubject` sits directly in the subject row, which the wrapper handles the same way), Windows and Linux, dark mode, right-to-left locales, news and IMAP folders, signed or encrypted messages (crypto box in the button column). With Tangaroa, on the subject-row variant (no To) the line uses the secondary colour while Tangaroa leaves `#dateLabelSubject` in the primary colour; Tangaroa styles only `#dateLabel`.
+Header screenshots (light, narrow, dark) are kept outside Git in `dist/subject-folder-20261201/`. Not checked: Thunderbird 140 ESR, Windows and Linux, right-to-left locales, news and IMAP folders, signed or encrypted messages (crypto box in the button column), the maintainer's add-ons (DKIM Verifier row).
 
 ## 0.2.7: Release Notes tab (2026-11-30)
 

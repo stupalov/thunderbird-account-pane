@@ -42,11 +42,11 @@
     },
     {
       "files": ["mail/base/content/msgHdrView.inc.xhtml", "mail/base/content/aboutMessage.xhtml"],
-      "contains": ["id=\"messageHeader\"", "id=\"expandedtoRow\"", "id=\"dateLabel\"", "id=\"dateLabelSubject\""]
+      "contains": ["id=\"messageHeader\"", "id=\"expandedsubjectRow\"", "id=\"expandedsubjectBox\""]
     },
     {
       "files": ["mail/base/content/msgHdrView.js"],
-      "contains": ["new CustomEvent(\"MsgLoading\"", "new CustomEvent(\"MsgLoaded\"", "dateLabelSubject.hidden"]
+      "contains": ["new CustomEvent(\"MsgLoading\"", "new CustomEvent(\"MsgLoaded\""]
     },
     {
       "files": ["mail/base/content/aboutMessage.js"],

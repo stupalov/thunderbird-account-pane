@@ -1,39 +1,24 @@
-// Optional Postbox-style "account - folder" line under the date in the message
-// header (about:message). Native windows are injected; helper exports stay in
+// Optional Postbox-style folder label at the right end of the subject row in
+// the message header (about:message). Native windows are injected; helper exports stay in
 // the extension scope.
 var AccountPaneHeaderLine = (() => {
   const XHTML = "http://www.w3.org/1999/xhtml";
   // Tangaroa's secondary text colour when the theme is active, otherwise the
   // colour Thunderbird gives header labels (inherited colour at label opacity).
   const CSS = `
-.accountpane-date-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  min-inline-size: 0;
+/* The subject and the label share the first line's baseline. The subject box
+ * is the row's tallest item, so its own position does not change. */
+#expandedsubjectRow:has(> .accountpane-subject-folder:not([hidden])) > #expandedsubjectBox {
+  align-self: first baseline;
 }
-/* With its date hidden the stack takes no part in layout, as the hidden
- * native date does not (#expandedButtonsBox spaces its children apart). */
-.accountpane-date-stack:has(> .message-header-datetime[hidden]) {
-  display: none;
-}
-#expandedtoRow > .accountpane-date-stack {
-  align-self: flex-start;
-  flex-shrink: 0;
-}
-/* The row grows by the line; keep the recipients level with the time
- * instead of centred in the taller row. */
-#expandedtoRow:has(> .accountpane-date-stack) > .header-row-grow {
-  align-self: flex-start;
-}
-:is(#expandedtoRow, #expandedButtonsBox) .accountpane-date-stack > .message-header-datetime {
-  align-self: flex-end;
-}
-.accountpane-folder-line {
-  margin: 0 6px;
-  /* cqi falls back to the about:message viewport: a narrow message pane
-   * keeps room for the recipients. */
-  max-inline-size: min(40ch, 40cqi);
+.accountpane-subject-folder {
+  flex: 0 0 auto;
+  align-self: first baseline;
+  margin-inline: auto 6px;
+  padding-inline-start: 12px;
+  /* The subject shrinks and wraps first; cqi falls back to the about:message
+   * viewport, so a narrow pane keeps most of the row for the subject. */
+  max-inline-size: min(24ch, 30cqi);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -41,12 +26,13 @@ var AccountPaneHeaderLine = (() => {
   color: var(--tg-font-secondary,
     color-mix(in srgb, currentColor calc(var(--message-header-label-opacity, 0.7) * 100%), transparent));
 }
-.accountpane-folder-line[hidden] {
+.accountpane-subject-folder[hidden] {
   display: none;
 }`;
 
-  // The line for a displayed message, or null when the message has no folder
-  // (an opened .eml file or attachment).
+  // The label for a displayed message: the folder name, with "account - folder"
+  // as its tooltip. Null when the message has no folder (an opened .eml file
+  // or attachment).
   function describe(message) {
     const folder = message?.folder;
     if (!folder) return null;
@@ -55,7 +41,7 @@ var AccountPaneHeaderLine = (() => {
       folder.localizedName : folder.name;
     const account = folder.server?.prettyName;
     return typeof name === "string" && name && typeof account === "string" && account ?
-      `${account} - ${name}` : null;
+      { text: name, title: `${account} - ${name}` } : null;
   }
 
   // Only views that show one message: a message tab or window (about:message
@@ -105,27 +91,18 @@ var AccountPaneHeaderLine = (() => {
     }
     function install(win) {
       const document = win.document;
-      if (!document?.getElementById("messageHeader")) return null;
+      // The subject row: the subject box, then (140 ESR) the crypto box and the
+      // subject-row date, or (157+) the button column holding that date.
+      const row = document?.getElementById("expandedsubjectRow");
+      if (!row || !document.getElementById("messageHeader")) return null;
       const style = document.createElementNS(XHTML, "style");
       style.textContent = CSS;
       (document.head ?? document.documentElement).append(style);
-      const record = { lines: [], restores: [() => style.remove()] };
-      for (const id of ["dateLabel", "dateLabelSubject"]) {
-        const time = document.getElementById(id);
-        if (!time?.parentNode) continue;
-        const stack = document.createElementNS(XHTML, "div");
-        stack.className = "accountpane-date-stack";
-        const line = document.createElementNS(XHTML, "div");
-        line.className = "accountpane-folder-line";
-        line.hidden = true;
-        time.before(stack);
-        stack.append(time, line);
-        record.lines.push(line);
-        record.restores.push(() => {
-          if (time.parentNode === stack) stack.replaceWith(time);
-          else stack.remove();
-        });
-      }
+      const label = document.createElementNS(XHTML, "span");
+      label.className = "accountpane-subject-folder";
+      label.hidden = true;
+      row.append(label);
+      const record = { label, restores: [() => style.remove(), () => label.remove()] };
       const forget = () => records.delete(document);
       win.addEventListener("unload", forget, { once: true });
       record.restores.push(() => win.removeEventListener("unload", forget));
@@ -143,12 +120,10 @@ var AccountPaneHeaderLine = (() => {
       try {
         const record = records.get(win.document) ?? install(win);
         if (!record) return;
-        const text = describe(message);
-        for (const line of record.lines) {
-          line.textContent = text ?? "";
-          line.title = text ?? "";
-          line.hidden = text === null;
-        }
+        const label = describe(message);
+        record.label.textContent = label?.text ?? "";
+        record.label.title = label?.title ?? "";
+        record.label.hidden = label === null;
       } catch {
         console.error("ACCOUNTPANE_HEADER_LINE_FAILED");
       }
