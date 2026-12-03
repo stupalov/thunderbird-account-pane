@@ -20,6 +20,7 @@ AccountPane began as an attempt to bring back the way of working with mail that 
 - **Move accounts between groups.** Drag an account onto a group header, or use **Move to Group** in its menu.
 - **Native actions.** Right-click an account for Thunderbird's account context menu. Folder actions remain in the usual folder pane.
 - **New-mail star.** An account shows Thunderbird's new-mail star while any of its folders outside Spam/Junk has new messages. A collapsed group shows it when any of its accounts does.
+- **Folder in the message header.** The message's folder appears at the right end of the subject line, as in Postbox; hover it to see the account. It can be switched off in the add-on's options.
 - **Keyboard navigation.** Navigate the account tree with the arrow keys and select with Enter or Space.
 
 ## Screenshots
@@ -86,6 +87,10 @@ Groups (names, order, membership, collapsed state) are stored locally and shared
 Unread and total counts sum the account's folders, excluding folders Thunderbird identifies as **Junk/Spam** and all their subfolders. The folder's designation matters: a normal folder simply named “Spam” is not automatically excluded. Trash remains included. All Accounts sums the visible accounts, and total counts follow Thunderbird's folder-pane total-count setting.
 
 This exclusion is built into AccountPane and has no separate switch. The counters on the individual folders, including Spam, remain Thunderbird's own counters.
+
+### Folder in the message header
+
+When a message is open, its folder (for example “Inbox”) appears at the right end of the subject line in the message header; hover it to see “account - folder”. It takes no extra line. To turn it off, open **Add-ons and Themes → Extensions → AccountPane → Options** and clear **Show the folder in the subject line**; the change applies at once. Messages opened from a file have no folder and show no label.
 
 ### Disable or remove
 

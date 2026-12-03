@@ -85,7 +85,7 @@ def build(root, catalogue=False):
                               "browser_specific_settings", "options_ui", "experiment_apis"})
     require(manifest["background"] == {"scripts": ["lib/groups.js", "lib/options.js", "background.js"]})
     require(manifest["options_ui"] == {"page": "options/options.html"})
-    require(manifest["manifest_version"] == 2 and manifest["version"] == "0.2.7")
+    require(manifest["manifest_version"] == 2 and manifest["version"] == "0.2.8")
     icons = {str(size): f"icons/accountpane-{size}.png" for size in (16, 32, 48, 64, 128)}
     require(manifest["icons"] == icons and all(path in inputs for path in icons.values()))
     require(manifest["default_locale"] == "en" and manifest["permissions"] == ["storage"])
@@ -125,7 +125,7 @@ def build(root, catalogue=False):
             require(isinstance(messages[key]["message"], str) and bool(messages[key]["message"]))
     output_dir = root / "dist"
     require(not output_dir.is_symlink())
-    output = output_dir / "accountpane-0.2.7.xpi"
+    output = output_dir / "accountpane-0.2.8.xpi"
     require(not output.is_symlink())
     variants = [(output, inputs)]
     if catalogue:
@@ -134,7 +134,7 @@ def build(root, catalogue=False):
         del listed["browser_specific_settings"]["gecko"]["update_url"]
         listed_inputs = dict(inputs)
         listed_inputs["manifest.json"] = (json.dumps(listed, indent=2) + "\n").encode()
-        atn = output_dir / "accountpane-0.2.7-atn.xpi"
+        atn = output_dir / "accountpane-0.2.8-atn.xpi"
         require(not atn.is_symlink())
         variants.append((atn, listed_inputs))
     output_dir.mkdir(exist_ok=True)

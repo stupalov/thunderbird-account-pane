@@ -8,7 +8,7 @@ Copy-and-paste material for the addons.thunderbird.net developer hub. Upload the
 |---|---|
 | Name | AccountPane |
 | Add-on ID (from the manifest, fixed) | `accountpane@stupalov.github.io` |
-| Version | the manifest version of the uploaded XPI (0.2.7) |
+| Version | the manifest version of the uploaded XPI (0.2.8) |
 | Category | Folders and Filters (alternative: User Interface) |
 | Tags | accounts, folder pane, folders, postbox |
 | License | MIT License |
@@ -39,6 +39,7 @@ Features:
 - A star marks accounts with new messages, like Thunderbird's folders.
 - Drag accounts to reorder them; the order is saved as Thunderbird's account order.
 - Right-click an account for Thunderbird's own account context menu.
+- The message's folder at the right end of the subject line, as in Postbox (optional, on by default).
 - Full keyboard navigation.
 - English and Russian interface.
 
@@ -59,6 +60,7 @@ AccountPane добавляет отдельный список аккаунто�
 - Звёздочка у аккаунтов с новыми письмами, как у папок Thunderbird.
 - Перетаскивание аккаунтов; порядок сохраняется в самом Thunderbird.
 - Штатное контекстное меню аккаунта по правому клику.
+- Папка письма справа в строке темы, как в Postbox (отключается в настройках).
 - Полное управление с клавиатуры.
 - Интерфейс на английском и русском.
 
@@ -71,11 +73,12 @@ AccountPane добавляет отдельный список аккаунто�
 ## Notes to reviewer (English)
 
 - Experiment API `accountPane` (`addon/experiment/`): injects an account list element into the folder pane of `about:3pane`, reads accounts and folders through `MailServices.accounts`, folder counts through `nsIMsgFolder.getNumUnread/getTotalMessages` and `hasNewMessages`, reorders accounts with `MailServices.accounts.reorderAccounts`, opens folders through the folder pane's own selection or, for a group's Open in New Tab/Window, through Thunderbird's own `MsgOpenNewTabForFolders`/`MsgOpenNewWindowForFolder`, adds group items to the native folder-pane context menu and its own group menu, asks for group names with `Services.prompt`, and listens to folder notifications (`nsIFolderListener`, `MailServices.mfn`). No network access, no message content, no password access, no telemetry.
+- Message header (`addon/experiment/header-line.js`, optional, on by default): in `about:message` of the 3-pane preview and of message tabs and windows, on `MsgLoading`/`MsgLoaded`, adds one label at the end of `#expandedsubjectRow` with the displayed message's folder name (`gMessage.folder`, its server's `prettyName` as tooltip). It reads no message content; the options page (`options_ui`) switches it, and disabling removes the label and the injected style.
 - The background script only stores settings (`storage` permission) and relays them to the experiment.
-- Source: https://github.com/stupalov/thunderbird-account-pane (tag v0.2.7). No minification or build step beyond zipping the `addon/` allowlist (`scripts/build.py`); the XPI SHA-256 is printed in the GitHub release notes.
-- Tests: `node --test tests/*.test.mjs` (272 tests).
+- Source: https://github.com/stupalov/thunderbird-account-pane (tag v0.2.8). No minification or build step beyond zipping the `addon/` allowlist (`scripts/build.py`); the XPI SHA-256 is printed in the GitHub release notes.
+- Tests: `node --test tests/*.test.mjs` (304 tests).
 - `strict_min_version` is `140.0` so Thunderbird 140 ESR and Betterbird 140 users can install it; it was checked natively on 140 ESR and Betterbird 140. `strict_max_version` is `162.*`: 161 is the newest release the add-on was checked on, and 162 (beta at release time) was checked against its folder-pane source; the catalogue requires an explicit maximum for Experiment add-ons.
 
 ## Privacy statement (if the form asks)
 
-AccountPane does not collect, store or transmit personal data. It stores only its own settings (selected account or group, last folder per account, account group names and membership, collapsed state) in the add-on's local storage.
+AccountPane does not collect, store or transmit personal data. It stores only its own settings (selected account or group, last folder per account, account group names and membership, collapsed state, whether the folder label is shown) in the add-on's local storage.

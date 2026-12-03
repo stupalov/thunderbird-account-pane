@@ -1,10 +1,10 @@
-# AccountPane testing journal: 0.1.0–0.2.7
+# AccountPane testing journal: 0.1.0–0.2.8
 **Current candidate 0.2.3 (account groups; 0.2.1–0.2.3 adjust the "Move to Group" indent, empty-group alignment and row height): 265/265 automated tests pass; the XPI is reproducible.
 Native check: the maintainer's working profile on macOS, Thunderbird 158.0.1, a keyboard-only
 pass on Thunderbird 140.17 ESR and Betterbird 140.13 in the Windows 11 VM, and Thunderbird 158.0.1
 and 153.5.1 ESR on Ubuntu 26.04 aarch64 (see 0.2.0 below).**
 
-## Unreleased: optional folder label in the subject line (2026-12-01)
+## 0.2.8: optional folder label in the subject line (2026-12-01)
 
 Postbox shows the message's folder at the right end of the subject line. AccountPane now offers it as an option (Add-ons Manager → AccountPane → Options, on by default; upgrading users see it without changing anything): the folder name, with "account - folder" as its tooltip. It replaces the unreleased "account - folder" line under the time (PR #21), which made the To row taller. 304/304 automated tests pass. `scripts/check-thunderbird.py` finds the internals it uses (`#messageHeader`, `#expandedsubjectRow`, `#expandedsubjectBox`, `MsgLoading`/`MsgLoaded`, `gMessage`, both `#messageBrowser`) in 161.0 and 162.0b3; comm-esr140 has the same `#expandedsubjectRow` markup (read, not run).
 

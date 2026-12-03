@@ -2,6 +2,10 @@
 
 User-facing changes are listed newest first. These are beta versions; inclusion here does not imply a published release package or validation on every supported platform.
 
+## 0.2.8
+
+- The message header shows the message's folder, such as “Inbox”, at the right end of the subject line, as Postbox does. Hover it to see the account as well (“account - folder”). It is on by default; switch it off in Add-ons Manager → AccountPane → **Options** (new options page). It takes no extra line: the header keeps its height. Messages opened from a file have no folder and show no label; the conversation view is left alone.
+
 ## 0.2.7
 
 - The Add-ons Manager shows a **Release Notes** tab for AccountPane with the latest changes, for copies that update themselves from GitHub Releases: it appears once Thunderbird has installed this update (Add-ons Manager → gear → **Check for Updates**), and shows the newest three versions. A copy installed from a file gets the tab with its next update; the add-on catalogue shows its own notes. No change to how the folder pane works.
