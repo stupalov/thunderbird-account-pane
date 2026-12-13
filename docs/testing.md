@@ -1,8 +1,30 @@
-# AccountPane testing journal: 0.1.0–0.2.8
+# AccountPane testing journal: 0.1.0–0.2.9
 **Current candidate 0.2.3 (account groups; 0.2.1–0.2.3 adjust the "Move to Group" indent, empty-group alignment and row height): 265/265 automated tests pass; the XPI is reproducible.
 Native check: the maintainer's working profile on macOS, Thunderbird 158.0.1, a keyboard-only
 pass on Thunderbird 140.17 ESR and Betterbird 140.13 in the Windows 11 VM, and Thunderbird 158.0.1
 and 153.5.1 ESR on Ubuntu 26.04 aarch64 (see 0.2.0 below).**
+
+## 0.2.9: reordering account groups, Thunderbird 163 (2026-12-13)
+
+A user asked for drag and drop to reorder account groups (issue #23). A user group's header is now draggable; dropping it on another group puts it before or after that whole group, and the order is the order of `settings.groups` (new `moveGroup` patch). The default group cannot be dragged and nothing can be placed before it. The manifest maximum is `163.*`. 313/313 automated tests pass.
+
+- Source comparison (`hg.mozilla.org`): every file listed in `scripts/thunderbird-internals.json`, `THUNDERBIRD_162_0_RELEASE` → `THUNDERBIRD_163_0b2_RELEASE`. Nine of the thirteen files are identical. `about3Pane.js`: JSDoc types and the offline-download commands. `aboutMessage.js`: the sandbox flags moved into a helper. `msgHdrView.js`: `gMessage` is compared with `.equals()`, a Sender-header preference, the remote-content menu. `folder-tree-row.mjs`: the total-count badge is now also hidden while the count is zero, so its `hidden` attribute changes more often; AccountPane only re-reads its counters when that happens. Nothing AccountPane uses changed. Thunderbird 163 was not run.
+- Native run, Thunderbird 162.0 (build 20261203224436) on macOS, headless: a disposable copy of the fictional `AccountPane-test` profile with `accountpane-0.2.9.xpi` in its `extensions` folder, started with `-no-remote -marionette -headless` and driven from Marionette chrome scripts. Groups Work (with fixture B), Home and Misc were created by sending `createGroup` patches through the experiment's event, the path the menu uses. Drags were synthetic `DragEvent`s (`dragstart`, `dragover`, `drop`, `dragend`) with a constructed `DataTransfer`, dispatched on the real rows; no mouse gesture and no native drag session.
+
+| Scenario | Result |
+| --- | --- |
+| The add-on is active on 162.0; user group headers are draggable, All Accounts is not | pass |
+| Misc dropped on the top of Work: cue `before` on Work's header, order All Accounts, Misc, Work, Home | pass |
+| Misc dropped on the bottom of the empty group Home: cue `after` on Home's header, Misc moves below it | pass |
+| Home dropped on the top half of All Accounts: cue `after` on its last account row, Home lands right after All Accounts | pass |
+| Home dropped on the account inside Work: cue `after` on that account row, Home lands after Work | pass |
+| Work dropped just above Home, where it already is: refused, no cue, order unchanged | pass |
+| Dragging All Accounts: the drag does not start | pass |
+| An account dropped on a group header: cue `into`, the account moves into that group as before | pass |
+| No cue attribute is left after any drop | pass |
+| The order is kept after quitting and restarting Thunderbird | pass |
+
+Not checked: a real mouse drag (drag image, the arrow inside the header, scrolling while dragging), how the insertion line looks, a second window following the change, Thunderbird 140 ESR, 163 beta, Windows and Linux.
 
 ## 0.2.8: optional folder label in the subject line (2026-12-01)
 
