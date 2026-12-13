@@ -23,8 +23,9 @@ A user asked for drag and drop to reorder account groups (issue #23). A user gro
 | An account dropped on a group header: cue `into`, the account moves into that group as before | pass |
 | No cue attribute is left after any drop | pass |
 | The order is kept after quitting and restarting Thunderbird | pass |
+| Insertion line while hovering (screenshots): a 2 px accent line (`rgb(19, 115, 217)`) across the pane above the target header for `before`; under the last account of an expanded group, or of All Accounts, for `after` | pass |
 
-Not checked: a real mouse drag (drag image, the arrow inside the header, scrolling while dragging), how the insertion line looks, a second window following the change, Thunderbird 140 ESR, 163 beta, Windows and Linux.
+Screenshots of the line are kept outside Git in `dist/group-reorder-20261213/`. Not checked: a real mouse drag (drag image, the arrow inside the header, scrolling while dragging), a second window following the change, Thunderbird 140 ESR, 163 beta, Windows and Linux.
 
 ## 0.2.8: optional folder label in the subject line (2026-12-01)
 
