@@ -41,6 +41,8 @@
           "renameGroup": { "optional": true, "type": "object", "properties": {
             "groupId": { "type": "string" }, "name": { "type": "string" } } },
           "deleteGroup": { "optional": true, "type": "object", "properties": { "groupId": { "type": "string" } } },
+          "moveGroup": { "optional": true, "type": "object", "properties": {
+            "groupId": { "type": "string" }, "targetId": { "type": "string" }, "before": { "type": "boolean" } } },
           "moveAccount": { "optional": true, "type": "object", "properties": {
             "accountId": { "type": "string" }, "groupId": { "type": "string" } } },
           "pruneMembership": { "optional": true, "type": "object", "properties": {

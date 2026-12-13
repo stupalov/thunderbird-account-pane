@@ -629,6 +629,22 @@ test("createGroup saves the patch and focuses the group after the snapshot", () 
   assert.deepEqual(f.lastRender()[2].map(entry => entry.id), ["default", id]);
 });
 
+test("moveGroup saves the new place and the default group cannot be moved", () => {
+  const f = fixture({ settings: work });
+  f.controller.moveGroup("g", "default", false);
+  f.controller.moveGroup("g", "x", undefined);
+  f.controller.moveGroup("default", "g", false);
+  assert.deepEqual(f.saved, [{ moveGroup: { groupId: "g", targetId: "default", before: false } },
+    { moveGroup: { groupId: "g", targetId: "x", before: false } }]);
+});
+
+test("a reordered snapshot rerenders the groups in the new order", () => {
+  const two = { groups: [{ id: "g", name: "Work" }, { id: "h", name: "Home" }], membership: { b: "g" } };
+  const f = fixture({ settings: two });
+  f.controller.updateSettings({ ...two, groups: [...two.groups].reverse() });
+  assert.deepEqual(f.lastRender()[2].map(entry => entry.id), ["default", "h", "g"]);
+});
+
 test("moveAccount with placement saves membership and reorders", () => {
   const f = fixture({ settings: work });
   f.effects.length = 0;

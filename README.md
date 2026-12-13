@@ -8,7 +8,7 @@ A dedicated account list for Thunderbird, inspired by Postbox. Choose an account
 
 AccountPane began as an attempt to bring back the way of working with mail that Postbox offered, after Postbox stopped being updated and was abandoned. It adds the Postbox-style account list to Thunderbird and works with your existing accounts and Thunderbird's folder controls. For a matching Postbox-like appearance, see the companion theme [Thunderbird Tangaroa](https://github.com/stupalov/thunderbird-tangaroa).
 
-**Beta:** requires **Thunderbird 140 ESR, Betterbird 140 or Thunderbird 157–162**. AccountPane was checked on Thunderbird 157–158 and 161 on macOS and on Thunderbird 140 ESR, Betterbird 140 and Thunderbird 158 on Windows 11. Versions 141–156, 159–160 and 162 fall inside the manifest range but were not run. Each new Thunderbird release gets an AccountPane update. Future Thunderbird changes to internal APIs may still require an AccountPane update.
+**Beta:** requires **Thunderbird 140 ESR, Betterbird 140 or Thunderbird 157–163**. AccountPane was checked on Thunderbird 157–158 and 161 on macOS and on Thunderbird 140 ESR, Betterbird 140 and Thunderbird 158 on Windows 11. Versions 141–156, 159–160 and 163 fall inside the manifest range but were not run. Each new Thunderbird release gets an AccountPane update. Future Thunderbird changes to internal APIs may still require an AccountPane update.
 
 ## Features
 
@@ -54,7 +54,7 @@ The Thunderbird add-on catalogue has paused reviews of new add-ons that use Expe
 
 When you install AccountPane, Thunderbird shows "This add-on will have full, unrestricted access to Thunderbird, and your computer." This is not a permission AccountPane chooses; it is the only prompt Thunderbird has for any add-on that uses the Experiment API. AccountPane needs that API because Thunderbird has no WebExtension API for changing the folder pane: the account list can only be added by running code inside Thunderbird's own window, and Thunderbird treats all such code as fully trusted. Every folder-pane add-on built on Experiments shows the same text, whatever it actually does.
 
-What AccountPane actually does with that access: it reads account and folder metadata (names, flags, message counts, the new-mail marker), moves accounts when you drag them, and stores the selected account, folder history and your account groups in the add-on's local storage. It does not read message bodies or passwords, makes no network requests and sends no telemetry. The source is open and the XPI build is reproducible, so the published file can be compared with the repository.
+What AccountPane actually does with that access: it reads account and folder metadata (names, flags, message counts, the new-mail marker), moves accounts and groups when you drag them, and stores the selected account, folder history and your account groups in the add-on's local storage. It does not read message bodies or passwords, makes no network requests and sends no telemetry. The source is open and the XPI build is reproducible, so the published file can be compared with the repository.
 
 ## Usage
 
@@ -74,11 +74,12 @@ For a selected account, combined Unified/Tags rows that span accounts are hidden
 
 - **Create a group:** right-click a group header and choose **New Account Group…**, or choose **Move to Group → New Account Group…** in an account's menu, which creates the group and moves that account into it.
 - **Move an account:** drag it onto a group header, or drag it between the accounts of another group to move it and place it there. Dragging within a group still reorders accounts. **Move to Group** in the account menu lists all groups.
+- **Reorder groups:** drag a group header above or below another group; a line shows where it will land. All Accounts always stays first.
 - **Select a group** to show the folders of its accounts. With several accounts, each account's root row stays in the folder pane. Group headers are always shown, even with one or no accounts; an empty group cannot be selected.
 - **Group menu:** **Open in New Tab** and **Open in New Window** open the group's first available Inbox, or the first folder of the first account when no member has one (the window entry is hidden when your Thunderbird version lacks the native helper). **Rename…** works for every group; the default group can be renamed too, and an empty name restores "All Accounts". **Delete** is shown disabled for All Accounts; it returns the group's accounts to All Accounts and does not touch any mail.
 - **Collapsed groups** show the sum of their accounts' counters and the new-mail star.
 - **Keyboard:** press the context-menu key (Shift+F10 on Windows/Linux) on a group or account row to open its menu.
-- **Limits:** Search Messages… and Settings… are not offered for groups, since Thunderbird's search and account settings work on a single folder or account; use the account menu for them. There are no nested groups, and groups cannot be reordered yet.
+- **Limits:** Search Messages… and Settings… are not offered for groups, since Thunderbird's search and account settings work on a single folder or account; use the account menu for them. There are no nested groups, and All Accounts cannot be moved from the top.
 
 Groups (names, order, membership, collapsed state) are stored locally and shared by all windows; the selected group or account stays per tab or window. Settings migrate automatically from 0.1.x. Hidden accounts keep their group, removed accounts drop out, and new accounts land in All Accounts.
 

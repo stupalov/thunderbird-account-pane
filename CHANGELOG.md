@@ -2,6 +2,11 @@
 
 User-facing changes are listed newest first. These are beta versions; inclusion here does not imply a published release package or validation on every supported platform.
 
+## 0.2.9
+
+- Account groups can be reordered: drag a group header above or below another group, and a line shows where it will land ([#23](https://github.com/stupalov/thunderbird-account-pane/issues/23)). The order is shared by all windows and kept across restarts. All Accounts, the default group, always stays first. Dragging an account onto a header still moves the account into that group.
+- Thunderbird 163 is supported: `strict_max_version` is now `163.*`. Thunderbird 163 is still in beta and is admitted ahead of its release: the source of every file AccountPane relies on was compared with 162 and nothing it uses changed.
+
 ## 0.2.8
 
 - The message header shows the message's folder, such as “Inbox”, at the right end of the subject line, as Postbox does. Hover it to see the account as well (“account - folder”). It is on by default; switch it off in Add-ons Manager → AccountPane → **Options** (new options page). It takes no extra line: the header keeps its height. Messages opened from a file have no folder and show no label; the conversation view is left alone.

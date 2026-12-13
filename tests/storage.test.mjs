@@ -121,6 +121,16 @@ test("deleteGroup returns accounts to default and clears its selection", async (
   const r = await w.save({ deleteGroup: { groupId: "g-1" } });
   assert.deepEqual([r.groups, r.membership, r.selectedGroupId], [[], {}, null]);
 });
+test("moveGroup patch reorders the stored groups and malformed ones are dropped", async () => {
+  const w = saver({ ...empty, groups: [{ id: "g-1", name: "A" }, { id: "g-2", name: "B" }] });
+  const r = await w.save({ moveGroup: { groupId: "g-2", targetId: "g-1", before: true } });
+  assert.deepEqual(r.groups, [{ id: "g-2", name: "B" }, { id: "g-1", name: "A" }]);
+  const storage = storageModule();
+  for (const bad of [{ groupId: "g-2", targetId: "g-1" }, { groupId: "", targetId: "g-1", before: true },
+    { groupId: "g-2", targetId: 1, before: false }]) {
+    assert.deepEqual(plain(storage.copyPatch({ moveGroup: bad })), {});
+  }
+});
 test("selection patches are mutually exclusive", async () => {
   const w = saver({ ...empty, groups: [{ id: "g-1", name: "Work" }] });
   assert.equal((await w.save({ selectedGroupId: "g-1" })).selectedGroupId, "g-1");

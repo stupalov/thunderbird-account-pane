@@ -118,7 +118,8 @@ const defaultLabels = {
 };
 
 function fixture(labels = defaultLabels, cssText = "/* fixture CSS */", onSelect = () => {},
-    onExpandedChanged = () => {}, onContextMenu = () => {}, onReorder = () => {}, onMove = () => {}) {
+    onExpandedChanged = () => {}, onContextMenu = () => {}, onReorder = () => {}, onMove = () => {},
+    onMoveGroup = () => {}) {
   assert.ok(existsSync("addon/experiment/account-view.js"), "AccountPaneView implementation exists");
   const viewModule = loadScript("addon/experiment/account-view.js", "AccountPaneView");
   let nativeHeading;
@@ -154,7 +155,7 @@ function fixture(labels = defaultLabels, cssText = "/* fixture CSS */", onSelect
   const view = viewModule.create({ document, folderPane, labels: { ...defaultLabels, ...labels }, cssText,
     // Copies drop the script scope's prototypes so deepEqual compares plain values.
     onSelect: selection => { selected.push({ ...selection }); onSelect(selection); },
-    onReorder, onMove,
+    onReorder, onMove, onMoveGroup,
     onExpandedChanged: (id, value) => { expandedChanges.push([id, value]); onExpandedChanged(id, value); },
     onContextMenu: (target, event, anchor) => {
       contextMenus.push({ target: { ...target }, event, anchor });
@@ -643,10 +644,11 @@ const groups = [
 const group = id => ({ type: "group", id });
 const showGroups = (f, selection = DEFAULT, list = groups) => f.view.render(list, selection, byId(allAccounts));
 function groupFixture() {
-  const reorders = [], moves = [];
+  const reorders = [], moves = [], groupMoves = [];
   const f = fixture(undefined, undefined, undefined, undefined, undefined,
-    (...args) => reorders.push(args), (...args) => moves.push(args.map(arg => typeof arg === "object" && arg ? { ...arg } : arg)));
-  return Object.assign(f, { reorders, moves });
+    (...args) => reorders.push(args), (...args) => moves.push(args.map(arg => typeof arg === "object" && arg ? { ...arg } : arg)),
+    (...args) => groupMoves.push(args));
+  return Object.assign(f, { reorders, moves, groupMoves });
 }
 
 test("with only the default group the DOM matches 0.1.13", () => {
@@ -855,4 +857,76 @@ test("disclosure labels name the group when user groups exist", () => {
   showGroups(f, DEFAULT, [groups[0], { ...groups[1], name: "R&D $& $1" }]);
   items = treeItems(f);
   assert.equal(part(items[3], "accountpane-disclosure").getAttribute("aria-label"), "Expand R&D $& $1");
+});
+
+const threeGroups = [...groups, { id: "g-3", name: "Home", custom: true, accountIds: [] }];
+// Drags the header at items[source] over the row at items[over]; the pointer is
+// measured against the whole group element of items[group].
+function dragGroup(f, items, source, over, group, before, dt = transfer()) {
+  const start = row(items[source]).dispatch("dragstart", { dataTransfer: dt });
+  items[group].getBoundingClientRect = () => ({ top: 10, height: 40 });
+  const event = { dataTransfer: dt, clientY: before ? 11 : 49 };
+  const hover = row(items[over]).dispatch("dragover", event);
+  const cues = items.map(item => row(item).getAttribute("data-accountpane-drop"));
+  const drop = row(items[over]).dispatch("drop", event);
+  return { start, hover, drop, cues };
+}
+
+test("only user group headers are draggable and the arrow image never drags", () => {
+  const f = groupFixture();
+  showGroups(f);
+  const items = treeItems(f);
+  assert.deepEqual([0, 3, 5].map(index => row(items[index]).getAttribute("draggable")), [null, "true", "true"]);
+  assert.equal(part(items[3], "accountpane-disclosure-icon").getAttribute("draggable"), "false");
+  assert.equal(row(items[0]).dispatch("dragstart", { dataTransfer: transfer() }).defaultPrevented, true);
+});
+
+test("dragging a group header drops it before or after another group", () => {
+  const f = groupFixture();
+  showGroups(f, DEFAULT, threeGroups);
+  // 0 default, 1 a, 2 local, 3 Work, 4 b, 5 Empty, 6 Home
+  const items = treeItems(f);
+  const up = dragGroup(f, items, 6, 3, 3, true);
+  assert.equal(up.hover.defaultPrevented, true);
+  assert.deepEqual(up.cues, [null, null, null, "before", null, null, null]);
+  // Below an expanded group the line sits under its last account, also when hovering that account.
+  const down = dragGroup(f, items, 6, 4, 3, false);
+  assert.deepEqual(down.cues, [null, null, null, null, "after", null, null]);
+  assert.deepEqual(items.map(item => row(item).getAttribute("data-accountpane-drop")), Array(7).fill(null));
+  // A collapsed group takes the line on its header.
+  f.view.setCollapsed(["g-1"]);
+  assert.deepEqual(dragGroup(f, items, 6, 3, 3, false).cues, [null, null, null, "after", null, null, null]);
+  assert.deepEqual(f.groupMoves, [["g-3", "g-1", true], ["g-3", "g-1", false], ["g-3", "g-1", false]]);
+  assert.deepEqual([f.moves, f.reorders, f.selected], [[], [], []]);
+});
+
+test("a group lands after the default group wherever it is dropped on it, never before", () => {
+  const f = groupFixture();
+  showGroups(f, DEFAULT, threeGroups);
+  const items = treeItems(f);
+  const top = dragGroup(f, items, 6, 0, 0, true);
+  assert.deepEqual(top.cues, [null, null, "after", null, null, null, null]);
+  dragGroup(f, items, 5, 1, 0, false);
+  assert.deepEqual(f.groupMoves, [["g-3", "default", false], ["g-2", "default", false]]);
+});
+
+test("group drops that change nothing are refused", () => {
+  const f = groupFixture();
+  showGroups(f, DEFAULT, threeGroups);
+  const items = treeItems(f);
+  // Work is already right after the default, right before Empty, and cannot drop on itself.
+  for (const [over, group, before] of [[0, 0, false], [5, 5, true], [3, 3, true], [4, 3, false]]) {
+    const result = dragGroup(f, items, 3, over, group, before);
+    assert.equal(result.hover.defaultPrevented, false);
+    assert.deepEqual(result.cues, Array(7).fill(null));
+  }
+  assert.deepEqual([f.groupMoves, f.moves, f.reorders], [[], [], []]);
+});
+
+test("an account dragged onto a draggable header still moves into that group", () => {
+  const f = groupFixture();
+  showGroups(f, DEFAULT, threeGroups);
+  const items = treeItems(f);
+  drag(f, items[1], items[6]);
+  assert.deepEqual([f.moves, f.groupMoves], [[["a", "g-3", null]], []]);
 });

@@ -12,7 +12,7 @@ var AccountPaneStorage = (() => {
     }
     if (typeof value.accountsExpanded === "boolean") patch.accountsExpanded = value.accountsExpanded;
     const { lastFolder: f, groupExpanded: e, createGroup: c, renameGroup: r, deleteGroup: d,
-      moveAccount: m, pruneMembership: p } = value;
+      moveGroup: o, moveAccount: m, pruneMembership: p } = value;
     if (object(f) && id(f.accountId) && id(f.uri)) patch.lastFolder = { accountId: f.accountId, uri: f.uri };
     if (object(e) && id(e.groupId) && typeof e.expanded === "boolean") {
       patch.groupExpanded = { groupId: e.groupId, expanded: e.expanded };
@@ -22,6 +22,9 @@ var AccountPaneStorage = (() => {
     }
     if (object(r) && id(r.groupId) && text(r.name)) patch.renameGroup = { groupId: r.groupId, name: r.name };
     if (object(d) && id(d.groupId)) patch.deleteGroup = { groupId: d.groupId };
+    if (object(o) && id(o.groupId) && id(o.targetId) && typeof o.before === "boolean") {
+      patch.moveGroup = { groupId: o.groupId, targetId: o.targetId, before: o.before };
+    }
     if (object(m) && id(m.accountId) && id(m.groupId)) patch.moveAccount = { accountId: m.accountId, groupId: m.groupId };
     if (object(p) && Array.isArray(p.accountIds) && p.accountIds.length && p.accountIds.every(id)) {
       patch.pruneMembership = { accountIds: [...p.accountIds] };
@@ -38,6 +41,9 @@ var AccountPaneStorage = (() => {
     }
     if (patch.renameGroup) next = G.renameGroup(next, patch.renameGroup.groupId, patch.renameGroup.name);
     if (patch.deleteGroup) next = G.deleteGroup(next, patch.deleteGroup.groupId);
+    if (patch.moveGroup) {
+      next = G.moveGroup(next, patch.moveGroup.groupId, patch.moveGroup.targetId, patch.moveGroup.before);
+    }
     if (patch.moveAccount) next = G.moveAccount(next, patch.moveAccount.accountId, patch.moveAccount.groupId);
     if (Object.hasOwn(patch, "accountsExpanded")) next = G.setGroupExpanded(next, G.DEFAULT_ID, patch.accountsExpanded);
     if (patch.groupExpanded) next = G.setGroupExpanded(next, patch.groupExpanded.groupId, patch.groupExpanded.expanded);
