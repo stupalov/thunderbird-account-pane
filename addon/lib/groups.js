@@ -72,6 +72,20 @@ var AccountPaneGroups = {
       this.normalize({ ...s, groups: s.groups.filter(group => group.id !== groupId) });
   },
 
+  // Reorders user groups only: the default group always stays first, so a
+  // group can land after it (targetId DEFAULT_ID, before false) but never before it.
+  moveGroup(settings, groupId, targetId, before) {
+    const s = this.normalize(settings);
+    const moved = s.groups.find(group => group.id === groupId);
+    const first = targetId === this.DEFAULT_ID && before !== true;
+    if (!moved || groupId === targetId || !first && !s.groups.some(group => group.id === targetId)) {
+      return s;
+    }
+    const rest = s.groups.filter(group => group !== moved);
+    const index = first ? 0 : rest.findIndex(group => group.id === targetId) + (before === true ? 0 : 1);
+    return { ...s, groups: [...rest.slice(0, index), moved, ...rest.slice(index)] };
+  },
+
   moveAccount(settings, accountId, groupId) {
     const s = this.normalize(settings);
     if (typeof accountId !== "string" ||

@@ -219,3 +219,21 @@ test("newGroupId never returns default and has the g- prefix", () => {
   assert.notEqual(groups.newGroupId(0, () => 0), "default");
   assert.match(groups.newGroupId(), /^g-/);
 });
+
+test("moveGroup reorders user groups and never moves or precedes the default", () => {
+  const s = base({ groups: [{ id: "g-1", name: "A" }, { id: "g-2", name: "B" }, { id: "g-3", name: "C" }],
+    membership: { a: "g-3" }, collapsedGroups: ["g-3"] });
+  const order = result => ids(result.groups);
+  assert.deepEqual(order(groups.moveGroup(s, "g-3", "g-1", true)), ["g-3", "g-1", "g-2"]);
+  assert.deepEqual(order(groups.moveGroup(s, "g-3", "g-1", false)), ["g-1", "g-3", "g-2"]);
+  assert.deepEqual(order(groups.moveGroup(s, "g-1", "g-3", false)), ["g-2", "g-3", "g-1"]);
+  assert.deepEqual(order(groups.moveGroup(s, "g-1", "g-3", true)), ["g-2", "g-1", "g-3"]);
+  assert.deepEqual(order(groups.moveGroup(s, "g-3", "default", false)), ["g-3", "g-1", "g-2"]);
+  const moved = groups.moveGroup(s, "g-3", "g-1", true);
+  assert.deepEqual([plain(moved.membership), plain(moved.collapsedGroups)], [{ a: "g-3" }, ["g-3"]]);
+  assert.deepEqual(ids(groups.view(visible, moved, "All")), ["default", "g-3", "g-1", "g-2"]);
+  for (const [id, target, before] of [["g-3", "default", true], ["default", "g-1", false], ["g-1", "g-1", true],
+    ["g-9", "g-1", true], ["g-1", "g-9", true], [null, "g-1", true]]) {
+    assert.deepEqual(plain(groups.moveGroup(s, id, target, before)), plain(s));
+  }
+});

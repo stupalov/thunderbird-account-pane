@@ -156,6 +156,7 @@ var accountPane = class extends ExtensionCommon.ExtensionAPI {
           },
           onReorder: (movedId, targetId, before) => adapter?.reorderAccount(movedId, targetId, before),
           onMove: (accountId, groupId, placement) => controller?.moveAccount(accountId, groupId, placement),
+          onMoveGroup: (groupId, targetId, before) => controller?.moveGroup(groupId, targetId, before),
           onExpandedChanged: (groupId, value) => controller?.setGroupExpanded(groupId, value) });
         filter = scope.AccountPaneTreeFilter.attach({ window,
           tree: window.document.getElementById("folderTree"),

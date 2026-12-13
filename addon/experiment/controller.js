@@ -293,6 +293,12 @@ var AccountPaneController = (() => {
       }
     }
 
+    function moveGroup(groupId, targetId, before) {
+      if (!disposed && groupId !== groups.DEFAULT_ID) {
+        savePatch({ moveGroup: { groupId, targetId, before: before === true } });
+      }
+    }
+
     function moveAccount(accountId, groupId, placement = null) {
       if (disposed) {
         return;
@@ -364,7 +370,7 @@ var AccountPaneController = (() => {
       dispose();
       throw error;
     }
-    return { select, selectAccount, followFolder, setGroupExpanded, moveAccount, createGroup, renameGroup,
+    return { select, selectAccount, followFolder, setGroupExpanded, moveGroup, moveAccount, createGroup, renameGroup,
       deleteGroup, groupChoices, groupMenu, updateSettings, dispose };
   }
   return { create };

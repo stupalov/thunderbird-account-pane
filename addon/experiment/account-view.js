@@ -27,7 +27,8 @@ var AccountPaneView = (() => {
   }
 
   function create({ document, folderPane, labels, onSelect, onExpandedChanged = () => {},
-    onContextMenu = () => {}, onReorder = () => {}, onMove = () => {}, cssText }) {
+    onContextMenu = () => {}, onReorder = () => {}, onMove = () => {},
+    onMoveGroup = () => {}, cssText }) {
     const tree = document.getElementById("folderTree");
     if (!tree || tree.parentNode !== folderPane) {
       throw new TypeError("AccountPane requires a supported folder pane");
@@ -114,6 +115,8 @@ var AccountPaneView = (() => {
         disclosureIcon.className = "accountpane-disclosure-icon";
         disclosureIcon.setAttribute("src", DISCLOSURE_ICON);
         disclosureIcon.setAttribute("alt", "");
+        // The arrow must not start an image drag of its own inside a draggable header.
+        disclosureIcon.setAttribute("draggable", "false");
         disclosure.append(disclosureIcon);
         ownRow.append(disclosure);
       }
@@ -261,7 +264,9 @@ var AccountPaneView = (() => {
     function onDragStart(event) {
       clearDrag();
       const source = entryFor(event.target);
-      if (disposed || source?.kind !== "account" || !visibleEntries().includes(source) || !event.dataTransfer) {
+      // Accounts drag while visible; of the headers only user groups do (the default stays first).
+      const draggable = source?.kind === "account" ? visibleEntries().includes(source) : source?.custom === true;
+      if (disposed || !draggable || !event.dataTransfer) {
         event.preventDefault();
         return;
       }
@@ -291,10 +296,26 @@ var AccountPaneView = (() => {
       }
       const target = entryFor(event.target), source = dragState.source;
       if (!target || target === source) return null;
+      if (source.kind === "group") return groupDropTarget(event, source, target.header);
       if (target.kind === "group") return target.id === source.groupId ? null : { target, mode: "into" };
       const rect = target.row.getBoundingClientRect();
       if (!Number.isFinite(event.clientY) || !(rect.height > 0)) return null;
       return { target, mode: event.clientY < rect.top + rect.height / 2 ? "before" : "after" };
+    }
+
+    // A dragged group lands before or after a whole group, wherever in it the pointer is.
+    function groupDropTarget(event, source, target) {
+      if (target === source) return null;
+      const rect = target.option.getBoundingClientRect();
+      if (!Number.isFinite(event.clientY) || !(rect.height > 0)) return null;
+      // Nothing goes before the default group.
+      const before = target.custom && event.clientY < rect.top + rect.height / 2;
+      const headers = entries.filter(entry => entry === entry.header);
+      // Already there: the slot next to the dragged group itself.
+      if (headers[headers.indexOf(target) + (before ? -1 : 1)] === source) return null;
+      const members = isExpanded(target) ? entries.filter(entry => entry !== target && entry.header === target) : [];
+      // The line goes under the group's last visible row, not between a header and its accounts.
+      return { target, mode: before ? "before" : "after", cue: before ? target : members.at(-1) ?? target };
     }
 
     function onDragOver(event) {
@@ -303,7 +324,7 @@ var AccountPaneView = (() => {
       if (!destination) return;
       consume(event);
       event.dataTransfer.dropEffect = "move";
-      destination.target.row.setAttribute("data-accountpane-drop", destination.mode);
+      (destination.cue ?? destination.target).row.setAttribute("data-accountpane-drop", destination.mode);
     }
 
     function onDragLeave(event) {
@@ -318,7 +339,8 @@ var AccountPaneView = (() => {
       if (!destination) return;
       consume(event);
       const { target, mode } = destination, before = mode === "before";
-      if (mode === "into") onMove(source.id, target.id, null);
+      if (source.kind === "group") onMoveGroup(source.id, target.id, before);
+      else if (mode === "into") onMove(source.id, target.id, null);
       else if (target.groupId === source.groupId) onReorder(source.id, target.id, before);
       else onMove(source.id, target.groupId, { targetId: target.id, before });
     }
@@ -387,7 +409,11 @@ var AccountPaneView = (() => {
       header.header = header;
       header.option.setAttribute("aria-level", "1");
       header.option.setAttribute("data-accountpane-group", group.id);
-      if (group.custom) header.option.classList.toggle("accountpane-group", true);
+      if (group.custom) {
+        header.custom = true;
+        header.option.classList.toggle("accountpane-group", true);
+        header.row.setAttribute("draggable", "true");
+      }
       const children = (group.accountIds ?? []).filter(id => accountsById?.[id]).map(id =>
         Object.assign(createEntry(accountsById[id]), { kind: "account", groupId: group.id, header }));
       for (const child of children) child.option.setAttribute("aria-level", "2");
