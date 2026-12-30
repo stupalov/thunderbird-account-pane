@@ -1,8 +1,25 @@
-# AccountPane testing journal: 0.1.0–0.2.9
+# AccountPane testing journal: 0.1.0–0.2.10
 **Current candidate 0.2.3 (account groups; 0.2.1–0.2.3 adjust the "Move to Group" indent, empty-group alignment and row height): 265/265 automated tests pass; the XPI is reproducible.
 Native check: the maintainer's working profile on macOS, Thunderbird 158.0.1, a keyboard-only
 pass on Thunderbird 140.17 ESR and Betterbird 140.13 in the Windows 11 VM, and Thunderbird 158.0.1
 and 153.5.1 ESR on Ubuntu 26.04 aarch64 (see 0.2.0 below).**
+
+## 0.2.10: colours of the selected account (2026-12-30)
+
+After a report about unreadable text in the Tangaroa theme, AccountPane's own colours were measured. The name of an account with new messages takes Thunderbird's `--new-folder-color`, and kept it on the selected row, whose background is the accent colour. The icon kept the folder colour in the same way. Both now inherit the selection's text colour. 314/314 automated tests pass. `accountpane-0.2.10.xpi`: SHA-256 `c30f91c9a3c9d065e70c79a1f1c48e9eac7839c2baed9539184705ae0759db51`; the catalogue variant: `8e6fa846dc433713018a61366b27e04778d2ebb649ee33810da6d096abccc10c`.
+
+Native runs, Thunderbird 162.0 on macOS, headless, disposable profiles with two fictional accounts that have new mail, light and dark through `ui.systemUsesDarkTheme`. Contrast against the row's background:
+
+| Selected account with new messages | 0.2.9 light | 0.2.10 light | 0.2.9 dark | 0.2.10 dark |
+| --- | --- | --- | --- | --- |
+| Name, default theme | 1.17 | 4.02 | 1.71 | 4.02 |
+| Icon, default theme | 2.25 | 4.02 | 3.25 | 4.02 |
+| Name, Tangaroa | 2.31 | 2.31 | 2.31 | 2.41 |
+| Icon, Tangaroa | 1.29 | 2.31 | 1.87 | 2.41 |
+
+2.3–2.4 is Tangaroa's own white on light blue. Other rows, hovered rows, badges, the heading, the folder label in the message header and the options page were measured too and left as they are. The amber new-mail star has a low contrast on the selection (1.1–1.9); the bold name shows the same state.
+
+Thunderbird 162.0 is the release and 163.0b4 the beta on this date: `scripts/check-thunderbird.py` finds every internal it checks in both, so `strict_max_version` stays `163.*`. Not checked: a visible window, other themes, high contrast mode, Thunderbird 140 ESR (its source uses the same colour variables), 163 beta, Windows and Linux.
 
 ## 0.2.9: reordering account groups, Thunderbird 163 (2026-12-13)
 

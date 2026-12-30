@@ -206,6 +206,13 @@
   color: var(--treeitem-text-active, HighlightText);
 }
 
+/* The new-mail and icon colours are meant for the pane's background: Thunderbird's
+   new-mail blue is unreadable on the default theme's blue selection. */
+#accountpane-list [role="treeitem"][aria-selected="true"] > .accountpane-row .accountpane-name,
+#accountpane-list [role="treeitem"][aria-selected="true"] > .accountpane-row .accountpane-icon {
+  color: inherit;
+}
+
 #accountpane-list [role="treeitem"]:focus-visible > .accountpane-row {
   outline: 2px solid var(--focus-outline-color, currentColor);
   outline-offset: -2px;

@@ -2,6 +2,11 @@
 
 User-facing changes are listed newest first. These are beta versions; inclusion here does not imply a published release package or validation on every supported platform.
 
+## 0.2.10
+
+- The name of a selected account with new messages is readable. With Thunderbird's default theme it was blue on the blue selection, in light and dark mode.
+- The icon of the selected account has the same colour as its name, so it stands out from the selection; with the Tangaroa theme it was barely visible.
+
 ## 0.2.9
 
 - Account groups can be reordered: drag a group header above or below another group, and a line shows where it will land ([#23](https://github.com/stupalov/thunderbird-account-pane/issues/23)). The order is shared by all windows and kept across restarts. All Accounts, the default group, always stays first. Dragging an account onto a header still moves the account into that group.
